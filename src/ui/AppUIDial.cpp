@@ -299,7 +299,7 @@ void AppUI::duelTouch(lv_event_t* event) {
   if(movement){
    ui.duelTouchY_+=movement*pixelsPerLife;
    ui.game_.setActionTime(lv_tick_get());
-   ui.adjustDuelLife(ui.duelPlayer_==2?movement:-movement);
+   ui.adjust(ui.duelPlayer_==2?movement:-movement);
   }
   if(code==LV_EVENT_RELEASED)ui.duelTouchActive_=false;
  }
@@ -344,7 +344,7 @@ void AppUI::repeatLifeHold(std::uint32_t now) {
  if(!lifeHoldActive_||lifeHoldCancelled_)return;
  if(view_!=View::Home||selectedPlayer_!=1||!hardware_.powered()||!lifeHoldPositionValid()){lifeHoldActive_=false;lifeHoldCancelled_=true;return;}
  auto due=static_cast<std::uint32_t>(now-lifeHoldStarted_)/1000;
- if(due>lifeHoldRepeats_){game_.setActionTime(now);game_.adjustLife(static_cast<std::int64_t>(due-lifeHoldRepeats_)*5*lifeHoldSign_);lifeHoldRepeats_=due;}
+ if(due>lifeHoldRepeats_){game_.setActionTime(now);adjust(static_cast<std::int64_t>(due-lifeHoldRepeats_)*5*lifeHoldSign_);lifeHoldRepeats_=due;}
 }
 void AppUI::lifeTouch(lv_event_t* event) {
  auto* binding=static_cast<Binding*>(lv_event_get_user_data(event));auto& self=*binding->ui;
@@ -354,7 +354,7 @@ void AppUI::lifeTouch(lv_event_t* event) {
   case LV_EVENT_RELEASED:self.repeatLifeHold(lv_tick_get());self.lifeHoldActive_=false;break;
   case LV_EVENT_PRESS_LOST:self.lifeHoldActive_=false;self.lifeHoldCancelled_=true;break;
   case LV_EVENT_CLICKED:
-   if(!self.lifeHoldCancelled_ && self.lifeHoldRepeats_==0 && self.view_==View::Home && self.selectedPlayer_==1 && self.lifeHoldPositionValid()){self.game_.setActionTime(lv_tick_get());self.game_.adjustLife(binding->arg?1:-1);}break;
+   if(!self.lifeHoldCancelled_ && self.lifeHoldRepeats_==0 && self.view_==View::Home && self.selectedPlayer_==1 && self.lifeHoldPositionValid()){self.game_.setActionTime(lv_tick_get());self.adjust(binding->arg?1:-1);}break;
   default:break;
  }
 }

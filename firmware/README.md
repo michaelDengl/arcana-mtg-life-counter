@@ -1,5 +1,7 @@
 # ARCANA on Guition JC3636K718
 
+**[v0.17.7](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.7)** adds a [crash recorder](../docs/crash-recorder.md). Use **About > Diagnostics** to review the last report or run a controlled restart test. The dual OTA slots and device profile layout are unchanged.
+
 **v0.17.6** adds a one-second hold on either split-dial score to choose one of eight saved background colours. Classic, Brawl and Limited use a fixed two-player setup. The release removes on-screen Undo buttons and the split dial's swipe arrows. Install [v0.17.6](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.6) through the knob's **Update** menu.
 
 **v0.17.5** introduced the north/south split dial for two-player Classic, Brawl and Limited. Both scores can be adjusted by swiping, with settings in the center.

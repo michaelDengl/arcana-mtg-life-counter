@@ -488,5 +488,45 @@ int main() {
  swipe(180,89,125,180);check(game.life(2)==22&&game.life(1)==20,"the next duel swipe adjusts the selected player's score");
  game.startNewGame(4);rebootUI.goHome();tick(12);
  hardware.setBrightness(50);click(LV_SYMBOL_SETTINGS);click("Display");click("Dim After");rotate(-1000);check(find(lv_screen_active(),"Never"),"zero idle delay is displayed as Never");click("Back");click("Back");click("Back");tick(800);check(!hardware.idle()&&!rebootUI.lifeOnlyIdle(),"Never keeps normal face active");
+ game.endGame();hardware.setDisplaySettings({});hardware.setBrightness(100);
+ using C=mtg::CrashRecorder;
+ C::Journal journal{};
+ C capture(journal);capture.begin(C::Reason::None);
+ mtg::AppUI recording(game,hardware,device,random,nullptr,nullptr,nullptr,&capture);app=&recording;tick(12);
+ click("About");screenshot("ui-diagnostics-about.bmp");click("Diagnostics");
+ check(find(lv_screen_active(),"No saved crash report"),"no false crash on normal boot");
+ click("Test restart");check(!find(lv_screen_active(),"Restart"),"cannot restart before boot confirmation");
+ capture.enableTest();tick();click("Cancel");click("Back");click("Back");
+ game.startNewGame(4);recording.goHome();tick(12);
+ capture.sample(5216000,83968,73,false);rotate(-1);
+ capture.timestamp(5216112);capture.mark(C::Stage::LcdTimeout,140,40,263);
+ game.endGame();
+ C recovered(journal);recovered.begin(C::Reason::Panic);recovered.saved();
+ mtg::AppUI recovery(game,hardware,device,random,nullptr,nullptr,nullptr,&recovered);app=&recovery;tick(12);
+ check(find(lv_screen_active(),"CRASH REPORT")&&find(lv_screen_active(),"P1 life  40 to 39")&&find(lv_screen_active(),"LCD timeout / rows 140-179"),"automatic crash screen shows action and transfer stage");
+ screenshot("ui-crash-report.bmp");click("Continue");check(find(lv_screen_active(),"New Game"),"crash is dismissible");
+ click("About");click("Diagnostics");check(find(lv_screen_active(),"LAST CRASH"),"reopen last crash");
+ screenshot("ui-last-crash.bmp");click("Test restart");recovered.enableTest();tick();
+ click("Restart");check(recovered.testRequested(),"test restart requires confirmation");
+ recovered.sample(8000,92160,C::externalPower,false);recovered.mark(C::Stage::Test);
+ C simulated(journal);simulated.begin(C::Reason::None,true);simulated.restore(*recovered.report());
+ mtg::AppUI restarted(game,hardware,device,random,nullptr,nullptr,nullptr,&simulated);app=&restarted;tick(12);
+ check(find(lv_screen_active(),"RECORDER TEST"),"test reboot distinct from crash");
+ screenshot("ui-recorder-test.bmp");click("Continue");click("About");click("Diagnostics");
+ check(find(lv_screen_active(),"P1 life  40 to 39"),"test does not overwrite crash history");
+ click("Back");click("Back");
+ game.startNewGame(2,mtg::GameFormat::Limited);restarted.goHome();tick(12);
+ swipe(180,89,125,180);check(game.life(2)==23,"P2 swipe with recorder");
+ C touch(journal);touch.begin(C::Reason::TaskWatchdog);
+ const auto& edit=touch.report()->data;
+ // The swipe helper sends 89 -> 107 -> 125. The first 12 pixels add one
+ // point. The last 24 pixels (including the remainder) add two more.
+ check(edit.input==C::Input::Touch&&edit.player==2&&edit.split&&edit.before==21&&edit.delta==2&&edit.after==23,"last P2 swipe step stored separately from P1");
+ game.endGame();
+ C::Journal empty{};
+ C lost(empty);lost.begin(C::Reason::Brownout);
+ mtg::AppUI noContext(game,hardware,device,random,nullptr,nullptr,nullptr,&lost);app=&noContext;tick(12);
+ check(find(lv_screen_active(),"Low supply voltage")&&find(lv_screen_active(),"No retained details"),"brownout with no journal remains usable");
+ screenshot("ui-crash-reset-only.bmp");click("Continue");check(find(lv_screen_active(),"New Game"),"works without NVS");
  lv_deinit();std::cout<<"All round-screen counter interaction checks passed\n";
 }

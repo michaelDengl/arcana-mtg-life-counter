@@ -1,10 +1,110 @@
 #include "AppUI.hpp"
+#include "FaceDesigns.hpp"
 #include "core/AppInfo.hpp"
 #include "core/WifiSetup.hpp"
 #include <cstring>
 #include "Widgets/DialWidgets.hpp"
 namespace mtg {
 using namespace widgets;
+namespace {
+const char* reasonText(CrashRecorder::Reason reason){
+ using R=CrashRecorder::Reason;
+ switch(reason){
+  case R::Panic:return "System panic";
+  case R::InterruptWatchdog:return "Interrupt watchdog";
+  case R::TaskWatchdog:return "Task watchdog";
+  case R::Watchdog:return "Watchdog";
+  case R::Brownout:return "Low supply voltage";
+  case R::PowerGlitch:return "Power glitch";
+  case R::CpuLockup:return "CPU lockup";
+  case R::Test:return "Restart test passed";
+  default:return "Unknown reset";
+ }
+}
+const char* stageText(CrashRecorder::Stage stage){
+ using S=CrashRecorder::Stage;
+ switch(stage){
+  case S::Boot:return "Startup";
+  case S::Idle:return "Between frames";
+  case S::Ui:return "UI update";
+  case S::Input:return "Applying input";
+  case S::Refresh:return "Refreshing score";
+  case S::Render:return "LVGL handler";
+  case S::LcdSend:return "LCD send";
+  case S::LcdWait:return "LCD wait";
+  case S::LcdTimeout:return "LCD timeout";
+  case S::LcdError:return "LCD error";
+  case S::Test:return "Test restart";
+  default:return "Unknown";
+ }
+}
+std::string uptime(uint32_t ms){
+ auto seconds=ms/1000;
+ auto pad=[](uint32_t n){return (n<10?"0":"")+std::to_string(n);};
+ return std::to_string(seconds/3600)+":"+pad(seconds/60%60)+":"+pad(seconds%60);
+}
+}
+void AppUI::buildDiagnostics(){
+ using R=CrashRecorder;
+ auto line=[&](const std::string& value,int y,unsigned color=ink,const lv_font_t* font=&lv_font_montserrat_14){
+  int w=(y<50||y>=282)?190:(y<90||y>=250)?246:304;
+  label(screen_,value,180-w/2,y,w,font,color);
+ };
+ if(view_==View::ConfirmTest){
+  line("Test restart",75,violet,&lv_font_montserrat_20);
+  line("Restart Arcana to check",120);
+  line("the recorder. Your last crash",143);
+  line("report will stay saved.",166);
+  testReady_=recorder_->testEnabled();
+  if(testReady_)button(screen_,"Restart",96,207,168,40,RestartTest,0,0x176457);
+  else line("Waiting for startup checks",216,muted);
+  button(screen_,"Cancel",110,262,140,36,OpenDiagnostics);
+  return;
+ }
+ const auto* report=recorder_->report();
+ if(!report){
+  line("Diagnostics",74,violet,&lv_font_montserrat_20);
+  line("Crash recorder active",129,teal,&lv_font_montserrat_20);
+  line("No saved crash report",171,muted);
+  line(std::string("Firmware ")+appInfo::version,199);
+ }else{
+  const auto& d=report->data;
+  const bool test=report->reason==R::Reason::Test;
+  line(test?"RECORDER TEST":reportAtStartup_?"CRASH REPORT":"LAST CRASH",34,muted);
+  line(reasonText(report->reason),59,test?teal:0xff8594,&lv_font_montserrat_20);
+  if(!d.sequence){
+   line("No retained details",132);
+   line("Only the reset reason survived.",162,muted);
+  }else{
+   std::string stage=stageText(d.stage);
+   if(d.rows)stage+=" / rows "+std::to_string(d.row)+"-"+std::to_string(d.row+d.rows-1);
+   line(stage,95,violet);
+   if(d.input!=R::Input::None){
+    std::string input=d.input==R::Input::Wheel?"Wheel ":"Touch ";
+    input+=(d.delta>0?"+":"")+std::to_string(d.delta);
+    const auto age=d.uptimeMs-d.inputMs;
+    input+=" / "+(age<10000?std::to_string(age)+" ms":std::to_string(age/1000)+" s")+" earlier";
+    line(input,120);
+    if(d.player){
+     std::string score="P"+std::to_string(d.player)+" life  "+std::to_string(d.before);
+     score+=d.complete?" to "+std::to_string(d.after):" (pending)";
+     line(score,143,teal);
+    }else line("Opponent control",143,teal);
+    line(d.split?"Split dial":d.face<faceDesigns.size()?faceDesigns[d.face].name:"Other face",166);
+   }else line("No score input recorded",143,muted);
+   auto power=d.battery==R::externalPower?"External power":d.battery==R::unknownBattery?"Power unknown":"Battery ~"+std::to_string(d.battery)+"%";
+   line(power+" / "+(d.dimmed?"dimmed":"awake"),192,muted);
+   line("Up "+uptime(d.uptimeMs)+" / "+std::to_string(d.heapBytes/1024)+" KB free",214,muted);
+   line(std::string("v")+d.version+(d.error?" / error "+std::to_string(d.error):""),236,muted);
+  }
+  if(!test&&!recorder_->stored())line("Save failed - take a photo",258,0xff8594);
+ }
+ if(reportAtStartup_)button(screen_,"Continue",103,282,154,40,CloseDiagnostics,0,0x176457);
+ else{
+  button(screen_,"Back",73,278,86,38,CloseDiagnostics);
+  button(screen_,"Test restart",167,278,120,38,AskTest,0,0x184758);
+ }
+}
 void AppUI::buildInformation(){
  if(view_==View::ContactCode){
   label(screen_,contactLink_?appInfo::group:"NOVA DYNAMICS",50,34,260,&lv_font_montserrat_14,violet);
@@ -19,6 +119,7 @@ void AppUI::buildInformation(){
   label(screen_,"A R C A N A",65,57,230,&lv_font_montserrat_20,violet);
   label(screen_,std::string("Created by ")+appInfo::creator,60,90,240,&lv_font_montserrat_14,muted);
   label(screen_,std::string("Version ")+appInfo::version,80,113,200,&lv_font_montserrat_14,ink);
+  if(recorder_)button(screen_,"Diagnostics",232,159,104,42,OpenDiagnostics,0,0x184758);
   button(screen_,appInfo::website,58,236,244,32,ContactLink,0);
   button(screen_,appInfo::group,75,276,210,32,ContactLink,1);
   button(screen_,"Wi-Fi & Updates",115,312,130,27,OpenUpdates);

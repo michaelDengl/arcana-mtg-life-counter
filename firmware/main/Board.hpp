@@ -18,10 +18,12 @@
 #include "driver/rmt_tx.h"
 #include <array>
 #include "Profiler.hpp"
+#include "platform/CrashRecorder.hpp"
 
 namespace mtg {
 class Board final : public IHardware {
 public:
+ explicit Board(CrashRecorder& recorder):recorder_(recorder){}
  void begin();
  void pollBattery();
  void pollIdle();
@@ -72,6 +74,7 @@ private:
  unsigned appliedBrightness_=UINT32_MAX;
  bool rawTouchDown_=false;
  Profiler* profiler_=nullptr;
+ CrashRecorder& recorder_;
  uint64_t transferMicros_=0;
  uint32_t transferPixels_=0;
  uint64_t rotationConsumedAt_=0,wheelFrameAt_=0;

@@ -14,7 +14,10 @@ unsigned counterColor(Counter c) {
 }
 std::string signedNumber(std::int64_t n){return std::to_string(n);}
 }
-AppUI::AppUI(GameState& game,IHardware& hardware,lv_obj_t* screen,IRandom& random,DeviceProfile* profile,Multiplayer* multiplayer,IFirmwareUpdate* updates):updates_(updates),profile_(profile?profile:&fallbackProfile_),multiplayer_(multiplayer),game_(game),hardware_(hardware),random_(random),screen_(screen) {if(multiplayer_)multiplayer_->selectRadio(profile_->radio());faceDesign_=profile_->faceDesign();hardware_.setDisplaySettings(profile_->displaySettings());if(profile_->hasBrightness())hardware_.setBrightness(profile_->brightness());observedBrightness_=hardware_.brightness();build();refresh();}
+AppUI::AppUI(GameState& game,IHardware& hardware,lv_obj_t* screen,IRandom& random,DeviceProfile* profile,Multiplayer* multiplayer,IFirmwareUpdate* updates,CrashRecorder* recorder):recorder_(recorder),updates_(updates),profile_(profile?profile:&fallbackProfile_),multiplayer_(multiplayer),game_(game),hardware_(hardware),random_(random),screen_(screen) {if(multiplayer_)multiplayer_->selectRadio(profile_->radio());faceDesign_=profile_->faceDesign();hardware_.setDisplaySettings(profile_->displaySettings());if(profile_->hasBrightness())hardware_.setBrightness(profile_->brightness());observedBrightness_=hardware_.brightness();
+ if(recorder_&&recorder_->fresh()){reportAtStartup_=true;view_=View::Diagnostics;}
+ build();refresh();
+}
 void AppUI::clicked(lv_event_t* event) {
  auto* binding=static_cast<Binding*>(lv_event_get_user_data(event));
  if(binding->ui->hardware_.powered()) binding->ui->handle(binding->action,binding->arg);
@@ -88,7 +91,7 @@ void AppUI::selectPlayer(unsigned player) {
 void AppUI::handle(Action action,std::uint32_t arg) {
  refreshDirty_=true;
  game_.setActionTime(lv_tick_get());
- if(!game_.state().active&&view_!=View::ContactCode&&view_!=View::About&&view_!=View::Updates&&view_!=View::WifiSetup&&view_!=View::Startup&&view_!=View::ArcanaMode&&view_!=View::NameSetup&&view_!=View::Connection&&view_!=View::HostJoin&&view_!=View::BrowseGames&&view_!=View::NetworkLobby&&view_!=View::PlayerSetup&&view_!=View::FormatSelect)return;
+ if(!game_.state().active&&view_!=View::Diagnostics&&view_!=View::ConfirmTest&&view_!=View::ContactCode&&view_!=View::About&&view_!=View::Updates&&view_!=View::WifiSetup&&view_!=View::Startup&&view_!=View::ArcanaMode&&view_!=View::NameSetup&&view_!=View::Connection&&view_!=View::HostJoin&&view_!=View::BrowseGames&&view_!=View::NetworkLobby&&view_!=View::PlayerSetup&&view_!=View::FormatSelect)return;
 
  if(updateStatus_.phase==UpdatePhase::Installing||updateStatus_.phase==UpdatePhase::Ready)return;
  switch(action) {
@@ -104,6 +107,15 @@ void AppUI::handle(Action action,std::uint32_t arg) {
   case FacePage:facePage_=arg;navigate(View::FaceSelect);break;
   case ChooseFace:if(profile_->setFaceDesign(arg))setFaceDesign(arg);else {notice_=profile_->error();rebuild_=true;}break;
   case ContactLink:contactLink_=arg;navigate(View::ContactCode);break;
+  case OpenDiagnostics:navigate(View::Diagnostics);break;
+  case CloseDiagnostics:
+   if(recorder_)recorder_->dismiss();
+   navigate(reportAtStartup_?View::Startup:View::About);reportAtStartup_=false;break;
+  case AskTest:navigate(View::ConfirmTest);break;
+  case RestartTest:
+   if(recorder_&&!game_.state().active&&updateStatus_.phase!=UpdatePhase::Installing&&updateStatus_.phase!=UpdatePhase::Ready)
+    recorder_->requestTest();
+   break;
   case OpenAbout:navigate(View::About);break;
   case OpenUpdates:informationReturn_=view_;navigate(View::Updates);break;
   case CheckUpdate:if(updates_)updates_->check();break;
@@ -218,20 +230,32 @@ void AppUI::handle(Action action,std::uint32_t arg) {
    navigate(renameReturn_);break;
  }
 }
-void AppUI::adjust(std::int64_t delta) {
+void AppUI::adjust(std::int64_t delta,CrashRecorder::Input kind) {
  refreshDirty_=true;
  bool ok=true;
  switch(view_) {
   case View::DimDelay:case View::IdleBrightness:displayDraft_=static_cast<unsigned>(std::clamp<std::int64_t>(static_cast<std::int64_t>(displayDraft_)+std::clamp<std::int64_t>(delta,-300,300),0,view_==View::DimDelay?300:100));break;
   case View::Brightness:hardware_.setBrightness(static_cast<unsigned>(std::clamp<std::int64_t>(hardware_.brightness()+std::clamp<std::int64_t>(delta,-100,100),0,100)));break;
-  case View::ContactCode:case View::About:case View::Updates:case View::WifiSetup:case View::Startup:case View::ArcanaMode:case View::NameSetup:case View::Connection:case View::HostJoin:case View::BrowseGames:case View::NetworkLobby:case View::FormatSelect:case View::EndConfirm:break;
+  case View::Diagnostics:case View::ConfirmTest:case View::ContactCode:case View::About:case View::Updates:case View::WifiSetup:case View::Startup:case View::ArcanaMode:case View::NameSetup:case View::Connection:case View::HostJoin:case View::BrowseGames:case View::NetworkLobby:case View::FormatSelect:case View::EndConfirm:break;
   case View::PlayerSetup:if(draftFormat_==GameFormat::TwoHeadedGiant)draftPlayers_=2*static_cast<unsigned>(std::clamp<std::int64_t>(draftPlayers_/2+std::clamp<std::int64_t>(delta,-6,6),2,6));else draftPlayers_=static_cast<unsigned>(std::clamp<std::int64_t>(draftPlayers_+std::clamp<std::int64_t>(delta,-6,6),2,6));break;
-  case View::Home:
-   if(duelDial()){adjustDuelLife(delta);return;}
+  case View::Home:{
+   const auto player=duelDial()?duelPlayer_:selectedPlayer_;
+   // A remote score is not authoritative here. Preserve the input even when
+   // the resulting life value isn't available on this device.
+   const bool local=player==1||(!networkFace()&&(duelDial()||!usesCommanderDamage(game_.state().format)));
+   if(recorder_)recorder_->input(kind,delta,local?player:0,local?game_.life(player):0,displayFaceDesign(),duelDial());
+   if(duelDial()){
+    adjustDuelLife(delta);
+    if(recorder_&&local)recorder_->applied(game_.life(player));
+    return;
+   }
    if(selectedPlayer_==1)ok=game_.adjustLife(delta);
    else if(networkFace()){auto peers=multiplayer_->opponents();if(selectedPlayer_-2<peers.size()&&peers[selectedPlayer_-2].id.empty())ok=multiplayer_->adjustOpenSeat(peers[selectedPlayer_-2].seat,delta);break;}
    else if(!usesCommanderDamage(game_.state().format))ok=game_.adjustPlayerLife(selectedPlayer_,delta);
-   else {const auto* s=game_.source(sourceId_);if(s && delta<0 && delta < -s->damage)delta=-s->damage;ok=game_.adjustCommanderDamage(sourceId_,delta,subtractLife_);}break;
+   else {const auto* s=game_.source(sourceId_);if(s && delta<0 && delta < -s->damage)delta=-s->damage;ok=game_.adjustCommanderDamage(sourceId_,delta,subtractLife_);}
+   if(recorder_&&local)recorder_->applied(game_.life(player));
+   break;
+  }
   case View::Counter:ok=game_.adjustCounter(counter_,delta);break;
   case View::Casts:ok=game_.adjustCasts(ownIndex_,delta);break;
   case View::Threshold: {
@@ -279,6 +303,7 @@ void AppUI::build() {
  if(!idleLifeView_)dialFrame();else lv_obj_set_style_bg_color(screen_,lv_color_hex(0),0);
  const auto& state=game_.state();const auto& p=game_.player();
  switch(view_) {
+  case View::Diagnostics:case View::ConfirmTest:buildDiagnostics();break;
   case View::ContactCode:case View::About:case View::Updates:case View::WifiSetup:buildInformation();break;
   case View::ArcanaMode:case View::NameSetup:case View::Connection:case View::HostJoin:case View::BrowseGames:case View::NetworkLobby:buildMultiplayer();break;
   case View::Startup:case View::FormatSelect:case View::PlayerSetup:buildLifecycle();break;
@@ -456,13 +481,13 @@ void AppUI::update() {
  }
 
  if(lifeHoldActive_){if(!hardware_.powered()){lifeHoldActive_=false;lifeHoldCancelled_=true;}else if(hardware_.touch().pressed)repeatLifeHold(lv_tick_get());}
- if(view_!=View::ContactCode&&view_!=View::About&&view_!=View::Updates&&view_!=View::WifiSetup&&view_!=View::Startup && view_!=View::PlayerSetup && view_!=View::FormatSelect && view_!=View::ArcanaMode&&view_!=View::NameSetup&&view_!=View::Connection&&view_!=View::HostJoin&&view_!=View::BrowseGames&&view_!=View::NetworkLobby && !game_.state().active)navigate(View::Startup);
+ if(view_!=View::Diagnostics&&view_!=View::ConfirmTest&&view_!=View::ContactCode&&view_!=View::About&&view_!=View::Updates&&view_!=View::WifiSetup&&view_!=View::Startup && view_!=View::PlayerSetup && view_!=View::FormatSelect && view_!=View::ArcanaMode&&view_!=View::NameSetup&&view_!=View::Connection&&view_!=View::HostJoin&&view_!=View::BrowseGames&&view_!=View::NetworkLobby && !game_.state().active)navigate(View::Startup);
  game_.setActionTime(lv_tick_get());
  auto delta=hardware_.takeRotation();if(delta){auto before=game_.revision();if(hardware_.powered()){
   // A saved 0% must never leave the startup screen impossible to reach.
   // Consume the first clockwise gesture to restore a visible backlight.
   if(hardware_.brightness()==0&&view_!=View::Brightness){if(delta>0)hardware_.setBrightness(10);}
-  else adjust(delta);
+  else adjust(delta,CrashRecorder::Input::Wheel);
  }hardware_.rotationApplied(game_.revision()!=before);}
  if((view_==View::Damage && !game_.source(sourceId_)) || (view_==View::Casts && ownIndex_>=game_.state().commanders.size()))navigate(View::Menu);
  if(game_.revision()!=revision_) {
@@ -478,6 +503,7 @@ void AppUI::update() {
  bool wantIdle=profile_->displaySettings().lifeOnly&&hardware_.idle()&&game_.state().active&&view_==View::Home&&selectedPlayer_==1;
  if(wantIdle!=idleLifeView_&&(wantIdle||(!hardware_.touch().pressed&&!lifeHoldActive_))){idleLifeView_=wantIdle;transitionPending_=false;transitionActive_=false;rebuild_=true;}
  if(view_==View::Home&&!idleLifeView_)refreshBattery();
+ if(view_==View::ConfirmTest&&recorder_->testEnabled()&&!testReady_)rebuild_=true;
  if(rebuild_){build();refreshDirty_=true;lastUpdateWork_=true;}
  if(refreshDirty_){refresh();refreshDirty_=false;lastUpdateWork_=true;}
  if(transitionActive_)lastUpdateWork_=true;

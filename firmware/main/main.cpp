@@ -1,4 +1,5 @@
 #include "Board.hpp"
+#include "CrashLog.hpp"
 #include "FlashStorage.hpp"
 #include "Wifi.hpp"
 #include "Bluetooth.hpp"
@@ -20,6 +21,7 @@
 #include <algorithm>
 
 namespace {
+RTC_NOINIT_ATTR mtg::CrashRecorder::Journal retained;
 class Random final : public mtg::IRandom {
  unsigned uniform(unsigned lower,unsigned upper) override {
   if(upper<=lower)return lower;
@@ -32,8 +34,14 @@ class Random final : public mtg::IRandom {
 };
 }
 extern "C" void app_main() {
+ using Recorder=mtg::CrashRecorder;
+ using Stage=Recorder::Stage;
+ Recorder recorder(retained);
+ const auto reset=esp_reset_reason();
+ recorder.begin(mtg::faultReason(reset),reset==ESP_RST_SW);
  // Do not silently erase NVS or filesystem if an existing partition cannot mount.
  ESP_ERROR_CHECK(nvs_flash_init());
+ mtg::loadCrashLog(recorder);
  esp_vfs_spiffs_conf_t fs{};fs.base_path="/arcana";fs.partition_label="storage";fs.max_files=6;
  // Format only a completely erased partition. Never auto-format existing data.
  const auto* partition=esp_partition_find_first(ESP_PARTITION_TYPE_DATA,ESP_PARTITION_SUBTYPE_DATA_SPIFFS,"storage");
@@ -47,7 +55,7 @@ extern "C" void app_main() {
  auto mounted=esp_vfs_spiffs_register(&fs);
  if(mounted!=ESP_OK)ESP_LOGE("ARCANA","Storage unavailable (%s); format the new storage partition using the installation helper",esp_err_to_name(mounted));
  RuntimePower power;power.begin();
- Profiler profiler;profiler.begin();mtg::Board board;board.setProfiler(&profiler);board.begin();Random random;
+ Profiler profiler;profiler.begin();mtg::Board board(recorder);board.setProfiler(&profiler);board.begin();Random random;
  mtg::GameState game;game.setProfiler(&profiler);mtg::FlashStorage profileStorage("/arcana/profile.json");
  mtg::DeviceProfile profile(&profileStorage);profile.load();
  mtg::WifiTransport wifi;mtg::BluetoothTransport bluetooth;mtg::RadioTransport transport(wifi,bluetooth);
@@ -64,20 +72,38 @@ extern "C" void app_main() {
   if(command>='A'&&command<='Z'){if(d.radio.radio()==mtg::PeerRadio::Wifi)d.network.command(command);else printf("NETWORK_PROBE select Wi-Fi first; z prints BLE status\n");}else d.board.diagnoseRing(command);},&diagnostics);
  auto* screen=lv_screen_active();lv_obj_set_style_pad_all(screen,0,0);lv_obj_set_style_border_width(screen,0,0);
  lv_obj_set_style_text_font(screen,&lv_font_montserrat_14,0);lv_obj_remove_flag(screen,LV_OBJ_FLAG_SCROLLABLE);
- mtg::AppUI ui(game,board,screen,random,&profile,&multiplayer,&updates);
+ mtg::AppUI ui(game,board,screen,random,&profile,&multiplayer,&updates,&recorder);
  lv_timer_handler();board.takeTransferMicros();board.setBrightness(board.brightness());
  bool bootConfirmed=false;
  const auto confirmBootAt=esp_timer_get_time()/1000+5000;
  updates.begin();
  uint64_t previous=esp_timer_get_time()/1000;
+ uint64_t heapSampleAt=0;
+ uint32_t freeHeap=0;
  ESP_LOGI("ARCANA","JC3636K718 firmware started; BLE experimental / Wi-Fi fallback; radios on demand");
  ESP_LOGI("ARCANA","Power v1: event-driven inputs; 80/240 MHz DFS; automatic light sleep; visuals unchanged");
  for(;;) {
   power.boost();
   uint64_t now=esp_timer_get_time()/1000;lv_tick_inc(static_cast<uint32_t>(now-previous));previous=now;
+  const auto battery=board.battery();
+  if(now>=heapSampleAt){
+   freeHeap=heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT);
+   heapSampleAt=now+1000;
+  }
+  recorder.sample(static_cast<uint32_t>(now),freeHeap,battery.externalPower?Recorder::externalPower:
+                  battery.available?battery.percent:Recorder::unknownBattery,board.dimmed());
+  recorder.mark(Stage::Ui);
   board.prepareInput();board.pollBattery();updates.poll();
-  if(!bootConfirmed&&mounted==ESP_OK&&now>=static_cast<uint64_t>(confirmBootAt)){mtg::FirmwareUpdate::confirmBoot();bootConfirmed=true;}
-  auto t=esp_timer_get_time();if(networkProbe.active())networkProbe.tick(now);else ui.update();auto u=esp_timer_get_time();uint32_t nextTimer=networkProbe.active()?20:lv_timer_handler();auto r=esp_timer_get_time();
+  if(!bootConfirmed&&mounted==ESP_OK&&now>=static_cast<uint64_t>(confirmBootAt)){mtg::FirmwareUpdate::confirmBoot();bootConfirmed=true;recorder.enableTest();}
+  auto t=esp_timer_get_time();if(networkProbe.active())networkProbe.tick(now);else ui.update();auto u=esp_timer_get_time();
+  recorder.mark(Stage::Render);
+  uint32_t nextTimer=networkProbe.active()?20:lv_timer_handler();auto r=esp_timer_get_time();
+  recorder.timestamp(esp_timer_get_time()/1000);
+  recorder.mark(Stage::Idle);
+  if(bootConfirmed&&recorder.testRequested()&&!game.state().active){
+   recorder.mark(Stage::Test);
+   esp_restart();
+  }
   auto transfer=board.takeTransferMicros();
   auto transferredPixels=board.takeTransferPixels();
   if(ui.lastUpdateDidWork())profiler.add(Profiler::Ui,u-t);
