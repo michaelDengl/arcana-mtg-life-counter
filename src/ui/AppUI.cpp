@@ -68,20 +68,24 @@ lv_obj_t* AppUI::bigValue(int y) {
 void AppUI::stepButtons(int y) {
  button(screen_,"-",74,y,70,42,Minus);button(screen_,"+",216,y,70,42,Plus);
 }
-void AppUI::navigate(View view) {if((view_==View::DimDelay||view_==View::IdleBrightness)&&view!=view_)saveDisplayDraft();if(view_==View::Brightness&&view!=View::Brightness)saveBrightness();transitionPending_=true;lifeHoldActive_=false;lifeHoldCancelled_=true;duelTouchActive_=false;view_=view;notice_.clear();rebuild_=true;}
+void AppUI::navigate(View view) {if((view_==View::DimDelay||view_==View::IdleBrightness)&&view!=view_)saveDisplayDraft();if(view_==View::Brightness&&view!=View::Brightness)saveBrightness();transitionPending_=true;lifeHoldActive_=false;lifeHoldCancelled_=true;duelTouchActive_=tableTouchActive_=false;view_=view;notice_.clear();rebuild_=true;}
 void AppUI::beginArcanaSelection(View returnTo){arcanaReturn_=returnTo;hostPending_=false;navigate(View::ArcanaMode);}
 void AppUI::beginFormatSelection(View returnTo) {formatReturn_=returnTo;draftFormat_=game_.state().format;draftPlayers_=draftFormat_==GameFormat::Commander||draftFormat_==GameFormat::TwoHeadedGiant?4:2;navigate(View::FormatSelect);}
 void AppUI::startSelectedFormat() {
  if(hostPending_){
-  if(multiplayer_&&multiplayer_->host(draftFormat_,draftPlayers_)){hostPending_=false;navigate(View::NetworkLobby);}
+  if(multiplayer_&&multiplayer_->host(draftFormat_,draftPlayers_)){hostPending_=sharedCommander_=false;navigate(View::NetworkLobby);}
   else notice_=multiplayer_?multiplayer_->error():"Network unavailable";
   return;
  }
  if(multiplayer_&&multiplayer_->attached())multiplayer_->leave();
- if(game_.startNewGame(draftPlayers_,draftFormat_)){subtractLife_=true;duelPlayer_=1;selectPlayer(1);}
+ if(game_.startNewGame(draftPlayers_,draftFormat_)){
+  sharedCommander_=draftFormat_==GameFormat::Commander;
+  subtractLife_=true;
+  goHome();
+ }
 }
 void AppUI::requestNewGame() {if(game_.state().active){formatReturn_=View::Home;navigate(View::ResetConfirm);}else beginArcanaSelection(View::Startup);}
-void AppUI::goHome() {selectedPlayer_=duelPlayer_=1;navigate(game_.state().active?View::Home:View::Startup);}
+void AppUI::goHome() {selectedPlayer_=duelPlayer_=tablePlayer_=1;navigate(game_.state().active?View::Home:View::Startup);}
 void AppUI::selectPlayer(unsigned player) {
  if(player<1 || player>(networkFace()?multiplayer_->opponents().size()+1:game_.state().playerCount))return;
  selectedPlayer_=player;
@@ -133,7 +137,7 @@ void AppUI::handle(Action action,std::uint32_t arg) {
   case FindGames:if(!multiplayer_){notice_="Network unavailable";break;}lobbyPage_=0;if(multiplayer_->attached())multiplayer_->leave();multiplayer_->discover();navigate(View::BrowseGames);break;
   case RefreshGames:if(multiplayer_)multiplayer_->discover();break;
   case NextGames:if(multiplayer_)lobbyPage_=(lobbyPage_+1)%std::max<std::size_t>(1,(multiplayer_->lobbies().size()+2)/3);rebuild_=true;break;
-  case JoinGame:if(multiplayer_&&multiplayer_->join(arg))navigate(View::NetworkLobby);break;
+  case JoinGame:if(multiplayer_&&multiplayer_->join(arg)){sharedCommander_=false;navigate(View::NetworkLobby);}break;
   case StartNetwork:if(multiplayer_&&multiplayer_->start())goHome();break;
   case NoAction:break;
   case SideStep: {
@@ -237,8 +241,17 @@ void AppUI::adjust(std::int64_t delta,CrashRecorder::Input kind) {
   case View::DimDelay:case View::IdleBrightness:displayDraft_=static_cast<unsigned>(std::clamp<std::int64_t>(static_cast<std::int64_t>(displayDraft_)+std::clamp<std::int64_t>(delta,-300,300),0,view_==View::DimDelay?300:100));break;
   case View::Brightness:hardware_.setBrightness(static_cast<unsigned>(std::clamp<std::int64_t>(hardware_.brightness()+std::clamp<std::int64_t>(delta,-100,100),0,100)));break;
   case View::Diagnostics:case View::ConfirmTest:case View::ContactCode:case View::About:case View::Updates:case View::WifiSetup:case View::Startup:case View::ArcanaMode:case View::NameSetup:case View::Connection:case View::HostJoin:case View::BrowseGames:case View::NetworkLobby:case View::FormatSelect:case View::EndConfirm:break;
-  case View::PlayerSetup:if(draftFormat_==GameFormat::TwoHeadedGiant)draftPlayers_=2*static_cast<unsigned>(std::clamp<std::int64_t>(draftPlayers_/2+std::clamp<std::int64_t>(delta,-6,6),2,6));else draftPlayers_=static_cast<unsigned>(std::clamp<std::int64_t>(draftPlayers_+std::clamp<std::int64_t>(delta,-6,6),2,6));break;
+  case View::PlayerSetup:
+   if(draftFormat_==GameFormat::TwoHeadedGiant)draftPlayers_=2*static_cast<unsigned>(std::clamp<std::int64_t>(draftPlayers_/2+std::clamp<std::int64_t>(delta,-6,6),2,6));
+   else draftPlayers_=static_cast<unsigned>(std::clamp<std::int64_t>(draftPlayers_+std::clamp<std::int64_t>(delta,-6,6),hostPending_?2:1,6));
+   break;
   case View::Home:{
+   if(tableDial()){
+    if(recorder_)recorder_->input(kind,delta,tablePlayer_,game_.life(tablePlayer_),0,true);
+    ok=game_.adjustPlayerLife(tablePlayer_,delta);
+    if(recorder_)recorder_->applied(game_.life(tablePlayer_));
+    break;
+   }
    const auto player=duelDial()?duelPlayer_:selectedPlayer_;
    // A remote score is not authoritative here. Preserve the input even when
    // the resulting life value isn't available on this device.
@@ -289,6 +302,7 @@ void AppUI::build() {
  setupQr_=nullptr;setupQrPayload_.clear();
  layoutLifeTargets_.fill(nullptr);layoutControls_.clear();
  duelTouchActive_=false;duelScores_.fill(nullptr);duelNames_.fill(nullptr);
+ tableTouchActive_=false;tableSeats_={};
  battery_=nullptr;brightnessSlider_=nullptr;batteryState_=-2;
  recipientLabel_=nullptr;lifeMarker_=lifeRight_=value_=detail_=hint_=aux_=status_=poison_=damage_=scroll_=apply_=mode_=redo_=nullptr;
  tabValues_.fill(nullptr);

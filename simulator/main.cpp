@@ -216,7 +216,10 @@ text(root,"LATEST EVENT",780,477,0x00d8ff);logLabel=text(root,"Ready",780,506);
    if(e.type==SDL_WINDOWEVENT && e.window.event==SDL_WINDOWEVENT_FOCUS_LOST) hardware.setTouch({});
   }
   auto now=SDL_GetTicks();lv_tick_inc(smoke?20:now-last);last=now;ui.update();if(studio&&selectorFace!=ui.faceDesign())refreshDesignSelector();lv_obj_set_style_opa(device,hardware.powered()?hardware.outputBrightness()*255/100:0,0);lv_timer_handler();
-  std::string summary=std::string(game.state().active?"MATCH IN PROGRESS":"NO ACTIVE MATCH")+"\nPlayers   "+std::to_string(game.state().playerCount)+"\nLife   "+std::to_string(game.player().life)+"\nPoison   "+std::to_string(game.player().counters[0])+" / "+std::to_string(game.state().poisonLimit)+"\nSources   "+std::to_string(game.state().sources.size())+"\nUndoable actions   "+std::to_string(game.historyCursor());
+  std::string summary=std::string(game.state().active?"MATCH IN PROGRESS":"NO ACTIVE MATCH")+"\nPlayers   "+std::to_string(game.state().playerCount);
+  if(ui.sharedLifeDial()){
+   for(unsigned seat=1;seat<=game.state().playerCount;++seat)summary+="\nP"+std::to_string(seat)+" life   "+std::to_string(game.life(seat));
+  }else summary+="\nLife   "+std::to_string(game.player().life)+"\nPoison   "+std::to_string(game.player().counters[0])+" / "+std::to_string(game.state().poisonLimit)+"\nSources   "+std::to_string(game.state().sources.size())+"\nUndoable actions   "+std::to_string(game.historyCursor());
   if(summary!=lv_label_get_text(stats))lv_label_set_text(stats,summary.c_str());
   SDL_UpdateTexture(texture,nullptr,pixels.data(),W*4);SDL_RenderClear(renderer);SDL_RenderCopy(renderer,texture,nullptr,nullptr);SDL_RenderPresent(renderer);
   if(smoke) {
@@ -230,7 +233,7 @@ text(root,"LATEST EVENT",780,477,0x00d8ff);logLabel=text(root,"Ready",780,506);
    if(frames==40)pointer(true,500,421);if(frames==46)pointer(false,500,421);
    if(frames==52){SDL_Event e{};e.type=SDL_MOUSEWHEEL;e.wheel.y=7;SDL_PushEvent(&e);}
    if(frames==58)pointer(true,870,195);if(frames==64)pointer(false,870,195);
-   if(frames==70)pointer(true,355,262);if(frames==76)pointer(false,355,262);
+   if(frames==70)pointer(true,394,301);if(frames==76)pointer(false,394,301);
    if(frames==82){SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=SDLK_RIGHT;SDL_PushEvent(&e);}
 
    }
@@ -241,7 +244,7 @@ text(root,"LATEST EVENT",780,477,0x00d8ff);logLabel=text(root,"Ready",780,506);
  int result=0;
  if(smoke) {
   if(startupSmoke){if(game.state().active||game.player().life!=40||game.canUndo()||flushes==0)result=1;}
-  else if(game.player().life!=49 || !game.state().active || game.state().playerCount!=4 || game.player().counters[static_cast<unsigned>(mtg::Counter::Treasure)]!=1 || flushes==0) result=1;
+  else if(game.life(1)!=48 || game.life(2)!=41 || !ui.sharedLifeDial() || game.state().playerCount!=4 || flushes==0) result=1;
   auto* surface=SDL_CreateRGBSurfaceWithFormatFrom(pixels.data(),W,H,32,W*4,SDL_PIXELFORMAT_ARGB8888);
   if(surface) {SDL_SaveBMP(surface,startupSmoke?"simulator-fresh-start.bmp":"simulator-smoke.bmp");SDL_FreeSurface(surface);}
   std::cout<<"Smoke: life="<<game.player().life<<", LVGL flushes="<<flushes<<'\n';

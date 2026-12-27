@@ -56,10 +56,12 @@ constexpr std::array<DuelColor,duelColorCount> duelPalette{{
  {"Slate", 0x242b35,0xc6d2e5,0x566173}
 }};
 constexpr int duelScoreY[]{253,107};
-void faceNorth(lv_obj_t* obj) {
+constexpr double pi=3.14159265358979323846;
+void rotateLabel(lv_obj_t* obj,int angle) {
+ if(!angle)return;
  lv_obj_set_style_transform_pivot_x(obj,lv_pct(50),0);
  lv_obj_set_style_transform_pivot_y(obj,lv_pct(50),0);
- lv_obj_set_style_transform_rotation(obj,1800,0);
+ lv_obj_set_style_transform_rotation(obj,angle,0);
 }
 
 }
@@ -137,10 +139,11 @@ void AppUI::refreshLifecycle() {
   text(detail_,updateStatus_.phase==UpdatePhase::Available?"Version "+updateStatus_.latest+" available":updateStatus_.busy()?"Checking for updates...":updateStatus_.phase==UpdatePhase::Current?"Up to date":"Wi-Fi & updates in About");
  }
 
- if(view_==View::PlayerSetup)text(value_,draftFormat_==GameFormat::TwoHeadedGiant?std::to_string(draftPlayers_/2)+" Teams / "+std::to_string(draftPlayers_)+"P":std::to_string(draftPlayers_)+"-Players");
+ if(view_==View::PlayerSetup)text(value_,draftFormat_==GameFormat::TwoHeadedGiant?std::to_string(draftPlayers_/2)+" Teams / "+std::to_string(draftPlayers_)+"P":std::to_string(draftPlayers_)+(draftPlayers_==1?"-Player":"-Players"));
  if(hint_)text(hint_,notice_);
 }
 void AppUI::buildDial() {
+ if(tableDial()){buildTableDial();return;}
  if(duelDial()){buildDuelDial();return;}
  if(idleLifeView_){buildIdleDial();return;}
  if(selectedPlayer_==1&&redesignedFace(displayFaceDesign())){buildFaceLayout();return;}
@@ -173,10 +176,7 @@ void AppUI::buildDial() {
   lv_label_set_long_mode(status_,LV_LABEL_LONG_WRAP);lv_obj_set_height(status_,34);
   partialDividers();
   counterShortcuts();
-  auto* gear=button(screen_,LV_SYMBOL_SETTINGS,158,168,44,44,OpenGear);
-  lv_obj_set_style_radius(gear,LV_RADIUS_CIRCLE,0);lv_obj_set_style_pad_all(gear,0,0);lv_obj_set_style_border_color(gear,lv_color_hex(violet),0);
-  auto* glyph=lv_obj_get_child(gear,0);lv_obj_set_style_text_font(glyph,&lv_font_montserrat_32,0);
-  lv_obj_set_width(glyph,LV_SIZE_CONTENT);lv_obj_set_height(glyph,LV_SIZE_CONTENT);lv_obj_center(glyph);
+  centerGear(168);
   if(displayFaceDesign())decorateFaceConcept();
  }else {
   if(networkFace()||!usesCommanderDamage(game_.state().format)) {
@@ -202,6 +202,117 @@ void AppUI::buildDial() {
 
  }
 }
+void AppUI::centerGear(int y) {
+ auto* gear=button(screen_,LV_SYMBOL_SETTINGS,158,y,44,44,OpenGear);
+ lv_obj_set_style_radius(gear,LV_RADIUS_CIRCLE,0);
+ lv_obj_set_style_pad_all(gear,0,0);
+ lv_obj_set_style_border_color(gear,lv_color_hex(violet),0);
+ auto* glyph=lv_obj_get_child(gear,0);
+ lv_obj_set_style_text_font(glyph,&lv_font_montserrat_32,0);
+ lv_obj_set_width(glyph,LV_SIZE_CONTENT);
+ lv_obj_set_height(glyph,LV_SIZE_CONTENT);
+ lv_obj_center(glyph);
+}
+void AppUI::buildTableDial() {
+ const unsigned count=game_.state().playerCount;
+ const double span=360.0/count;
+ const int width=count<=2?144:88;
+ const int radius=count==1&&idleLifeView_?0:106;
+ auto angle=[](double value){return static_cast<unsigned>(std::round(value+720))%360;};
+ if(!idleLifeView_){
+  for(unsigned seat=0;seat<count;++seat){
+   const double bearing=90+span*seat;
+   if(count==1)arc(screen_,342,9,0,360,duelPalette[seat].background,171);
+   else arc(screen_,342,9,angle(bearing-span/2+1),angle(bearing+span/2-1),duelPalette[seat].background,171);
+  }
+ }
+ auto* target=box(screen_,0,0,360,360);
+ lv_obj_set_style_bg_opa(target,LV_OPA_TRANSP,0);
+ lv_obj_set_style_radius(target,0,0);
+ lv_obj_add_flag(target,LV_OBJ_FLAG_ADV_HITTEST);
+ lv_obj_add_flag(target,LV_OBJ_FLAG_PRESS_LOCK);
+ lv_obj_add_event_cb(target,tableTouch,LV_EVENT_ALL,this);
+
+ for(unsigned seat=0;seat<count;++seat){
+  const double bearing=90+span*seat,radians=bearing*pi/180;
+  const double x=std::cos(radians),y=std::sin(radians);
+  const int rotation=static_cast<int>(std::round(span*seat*10));
+  auto& item=tableSeats_[seat];
+  item.scoreY=180+std::lround(radius*y);
+  item.score=label(screen_,"",180+std::lround(radius*x)-width/2,0,width,&lv_font_montserrat_48);
+  rotateLabel(item.score,rotation);
+  if(!idleLifeView_&&count>1){
+   const int nameY=180+std::lround(63*y)-tab_font.line_height/2;
+   item.name=label(screen_,"P"+std::to_string(seat+1),164+std::lround(63*x),nameY,32,&tab_font);
+   rotateLabel(item.name,rotation);
+  }
+ }
+ if(idleLifeView_)return;
+ centerGear(158);
+ battery_=box(screen_,167,208,26,14,background);
+ lv_obj_set_style_bg_opa(battery_,LV_OPA_TRANSP,0);
+ lv_obj_remove_flag(battery_,LV_OBJ_FLAG_CLICKABLE);
+}
+void AppUI::tableTouch(lv_event_t* event) {
+ auto& ui=*static_cast<AppUI*>(lv_event_get_user_data(event));
+ const auto code=lv_event_get_code(event);
+ if(code==LV_EVENT_HIT_TEST){
+  auto* hit=static_cast<lv_hit_test_info_t*>(lv_event_get_param(event));
+  lv_area_t area;lv_obj_get_coords(ui.screen_,&area);
+  const int x=hit->point->x-area.x1-180,y=hit->point->y-area.y1-180;
+  hit->res=x*x+y*y<=174*174;
+  return;
+ }
+ if(code==LV_EVENT_PRESS_LOST||!ui.hardware_.powered()){ui.tableTouchActive_=false;return;}
+ if(ui.view_!=View::Home||!ui.tableDial())return;
+ if(code==LV_EVENT_PRESSED){
+  ui.tablePress_=ui.hardware_.touch();
+  lv_area_t area;lv_obj_get_coords(ui.screen_,&area);
+  const int x=ui.tablePress_.x-area.x1-180,y=ui.tablePress_.y-area.y1-180;
+  const double span=360.0/ui.game_.state().playerCount;
+  const double angle=std::atan2(y,x)*180/pi;
+  const auto seat=static_cast<unsigned>(std::fmod(angle+630+span/2,360)/span);
+  ui.tablePlayer_=seat+1;
+  const double radians=(90+span*seat)*pi/180;
+  ui.tableOutwardX_=std::cos(radians);ui.tableOutwardY_=std::sin(radians);
+  ui.tableSwipeSteps_=0;
+  ui.tableTouchActive_=true;
+  ui.refreshDirty_=true;
+ }else if(ui.tableTouchActive_&&(code==LV_EVENT_PRESSING||code==LV_EVENT_RELEASED)){
+  const auto point=ui.hardware_.touch();
+  // Measure inward motion along the axis of the originally touched seat.
+  const double inward=(ui.tablePress_.x-point.x)*ui.tableOutwardX_+(ui.tablePress_.y-point.y)*ui.tableOutwardY_;
+  const int steps=static_cast<int>(inward/12);
+  if(steps!=ui.tableSwipeSteps_){
+   ui.game_.setActionTime(lv_tick_get());
+   ui.adjust(steps-ui.tableSwipeSteps_);
+   ui.tableSwipeSteps_=steps;
+  }
+  if(code==LV_EVENT_RELEASED)ui.tableTouchActive_=false;
+ }
+}
+void AppUI::refreshTableDial() {
+ const unsigned count=game_.state().playerCount;
+ const int width=count<=2?140:84;
+ for(unsigned seat=0;seat<count;++seat){
+  const auto life=game_.life(seat+1);
+  const auto value=std::to_string(life);
+  const auto& item=tableSeats_[seat];
+  if(value!=lv_label_get_text(item.score)){
+   const lv_font_t* font=&tab_font;
+   for(const auto* candidate:{count<=2?&life_digits:&lv_font_montserrat_48,&lv_font_montserrat_32,&lv_font_montserrat_20,&lv_font_montserrat_14}){
+    if(lv_text_get_width(value.c_str(),value.size(),candidate,0)<=width){font=candidate;break;}
+   }
+   textFont(item.score,font);
+   lv_obj_set_height(item.score,font->line_height);
+   lv_obj_set_y(item.score,item.scoreY-font->line_height/2);
+   text(item.score,value);
+   textColor(item.score,lv_color_hex(life<=0?red:ink));
+  }
+  if(item.name)textColor(item.name,lv_color_hex(tablePlayer_==seat+1?duelPalette[seat].accent:ink));
+ }
+ refreshBattery();
+}
 void AppUI::buildDuelDial() {
  auto colors=profile_->duelColors();
  if(!idleLifeView_){
@@ -224,23 +335,15 @@ void AppUI::buildDuelDial() {
   lv_obj_add_event_cb(target,duelTouch,LV_EVENT_ALL,&bindings_.back());
 
   duelScores_[side]=label(screen_,"",104,0,152,&lv_font_montserrat_48);
-  if(north)faceNorth(duelScores_[side]);
+  if(north)rotateLabel(duelScores_[side],1800);
   if(idleLifeView_)continue;
   std::string name=side?(peers.empty()?"P2":peers.front().name):(network?profile_->name():"P1");
   duelNames_[side]=label(screen_,name,114,north?141:203,132,&lv_font_montserrat_14,duelPalette[colors[side]].accent);
-  if(north)faceNorth(duelNames_[side]);
+  if(north)rotateLabel(duelNames_[side],1800);
  }
  if(idleLifeView_)return;
 
- auto* gear=button(screen_,LV_SYMBOL_SETTINGS,158,158,44,44,OpenGear);
- lv_obj_set_style_radius(gear,LV_RADIUS_CIRCLE,0);
- lv_obj_set_style_pad_all(gear,0,0);
- lv_obj_set_style_border_color(gear,lv_color_hex(violet),0);
- auto* glyph=lv_obj_get_child(gear,0);
- lv_obj_set_style_text_font(glyph,&lv_font_montserrat_32,0);
- lv_obj_set_width(glyph,LV_SIZE_CONTENT);
- lv_obj_set_height(glyph,LV_SIZE_CONTENT);
- lv_obj_center(glyph);
+ centerGear(158);
 
  status_=label(screen_,"",85,315,190,&tab_font,ink);
  battery_=box(screen_,270,173,26,14,background);
@@ -471,6 +574,7 @@ void AppUI::refreshBattery() {
  if(state<0)part(9,6,6,1,muted);
 }
 void AppUI::refreshDial() {
+ if(tableDial()){refreshTableDial();return;}
  if(duelDial()){refreshDuelDial();return;}
  if(idleLifeView_){refreshIdleDial();return;}
  refreshBattery();

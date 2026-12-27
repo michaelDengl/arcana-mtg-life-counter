@@ -16,7 +16,7 @@ public:
  void update();
  bool lastUpdateDidWork()const{return lastUpdateWork_;}
  void goHome();
- void openTrackers() { if(game_.state().active) navigate(View::Menu); }
+ void openTrackers() { if(game_.state().active&&!tableDial()) navigate(View::Menu); }
  void showStartup() { navigate(View::Startup); }
  void requestNewGame();
  void undo() { handle(Undo,0); }
@@ -26,6 +26,7 @@ public:
  FaceLayout faceLayoutGeometry()const{return redesignedFace(displayFaceDesign())?activeFaceLayout_:mtg::faceLayout(displayFaceDesign());}
  bool faceControlsFit()const;
  bool lifeOnlyIdle()const{return idleLifeView_;}
+ bool sharedLifeDial()const{return game_.state().active&&tableDial();}
 private:
  void decorateFaceConcept();void refreshFaceConcept();
  void buildFaceLayout();void refreshFaceLayout();bool redesignedLifeHoldValid()const;
@@ -59,13 +60,18 @@ private:
  void advanceTransition();
  void setContentOpacity(lv_opa_t opacity);
  void buildDial();
+ void buildTableDial();
+ void refreshTableDial();
+ static void tableTouch(lv_event_t* event);
+ void centerGear(int y);
  void buildDuelDial();
  void buildDuelPalette();
  void refreshDuelDial();
  void adjustDuelLife(std::int64_t delta);
  static void duelTouch(lv_event_t* event);
  bool duelDial()const{return isDuel(game_.state().format,game_.state().playerCount);}
- bool canChooseFace()const{return game_.state().format==GameFormat::Commander;}
+ bool tableDial()const{return sharedCommander_&&game_.state().format==GameFormat::Commander&&!(multiplayer_&&multiplayer_->attached());}
+ bool canChooseFace()const{return game_.state().format==GameFormat::Commander&&!tableDial();}
  unsigned displayFaceDesign()const{return canChooseFace()?faceDesign_:0;}
  void buildTools();
  void buildMultiplayer();
@@ -125,6 +131,13 @@ private:
  std::int64_t pending_=1;
  unsigned owner_=2, character_=0, selectedPlayer_=1, draftPlayers_=4;
  unsigned duelPlayer_=1;
+ bool sharedCommander_=false,tableTouchActive_=false;
+ unsigned tablePlayer_=1;
+ Touch tablePress_;
+ int tableSwipeSteps_=0;
+ double tableOutwardX_=0,tableOutwardY_=1;
+ struct TableSeat { lv_obj_t* score=nullptr;lv_obj_t* name=nullptr;int scoreY=0; };
+ std::array<TableSeat,6> tableSeats_{};
  Touch duelPress_;
  std::uint32_t duelPressedAt_=0;
  int duelTouchY_=0;

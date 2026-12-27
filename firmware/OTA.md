@@ -46,6 +46,10 @@ Packaging checks the built image's project, embedded version and size, then crea
 
 The included GitHub Actions workflow builds a version tag or an explicitly selected existing tag, uploads reviewable artifacts and prepares a **draft** release. Review the build and release before publishing. Devices ignore drafts and prereleases, and compare the latest stable release numerically against the installed version. Never put Wi-Fi passwords or GitHub credentials in the firmware/repository.
 
+## Version 0.17.8
+
+Single Commander supports one to six outward-facing life totals on one knob. Tap a seat to select the score for the wheel, or swipe toward the center to add life and toward the rim to subtract it. The release uses the application-only `arcana-ota-v1` layout. New knobs can use the [Windows USB launcher](README.md#install-a-factory-new-knob-on-windows).
+
 ## Version 0.17.7
 
 Install through the existing application-only `arcana-ota-v1` layout. After boot, open **About > Diagnostics > Test restart > Restart**. The restart control becomes available after boot confirmation. A successful test shows **RECORDER TEST** once and preserves the previous crash. See [field diagnostics](../docs/crash-recorder.md).

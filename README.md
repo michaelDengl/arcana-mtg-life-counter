@@ -1,8 +1,8 @@
 # Arcana / MTG Life Counter
 
-**Version 0.17.7** adds an on-device crash report for the JC3636K718. After an unexpected reset, photograph the report and tap **Continue**. Reopen the last saved report from **About > Diagnostics**. To verify the recorder without provoking a fault, select **Test restart > Restart** in Diagnostics. The test leaves the last real crash intact. [What the fields mean and how to test](docs/crash-recorder.md).
+**Version 0.17.8** adds a shared table dial for **Single ARCANA → Commander**. Choose one to six players, each with a life total facing their seat. Swipe toward the center to add life or toward the rim to subtract it. Tap a seat to select the score for the wheel.
 
-Install [v0.17.7](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.7) from the knob's **Update** button after checking for updates over Wi-Fi. Bluetooth remains experimental. Wi-Fi remains selectable for multiplayer and firmware updates.
+Install [v0.17.8](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.8) from the knob's **Update** button after checking for updates over Wi-Fi. Use the [Windows USB installer](tools/install_new_arcana.bat) for a factory-new Guition knob. Configure each device's Wi-Fi from **About > Wi-Fi & Updates**.
 
 A native Windows digital twin of a round 360 x 360 knob display, with the same LVGL interface running on the ESP32-S3 knob. The app supports Commander, Classic, Commander 2HG, Brawl and Limited, with in-memory matches and a touch/rotary interface.
 
@@ -10,7 +10,7 @@ A native Windows digital twin of a round 360 x 360 knob display, with the same L
 
 Arcana is a multi-format Magic: The Gathering life counter for a round touch display and rotary encoder. The desktop simulator runs the shared C++17/LVGL interface so the design and game logic can be tested before connecting ESP32-S3 hardware.
 
-- Tap or hold the life halves, or turn the encoder, to adjust your life.
+- Share one device for up to six life totals in Single Commander, or use a personal dial in Multi ARCANA.
 - Track incoming damage independently for each opponent commander, with optional linked life changes.
 - Pick Treasure, Poison, Energy, Experience, Storm, Rad or Shield for either side shortcut without losing counts.
 - Use radial menus for counters, commander damage, coin flips, starter rolls, brightness and game controls.
@@ -98,11 +98,9 @@ CMake fetches pinned **LVGL 9.2.2** and **SDL 2.30.11** sources on first configu
 Startup offers **New Game**, **Update** and **About**. Matches run entirely in memory; there is no Continue or automatic match saving.
 
 1. Select **New Game**, then **SINGLE ARCANA** for the regular format selector, or **MULTI ARCANA** for name entry and Host/Join. Only format titles appear in the format selector.
-2. Classic, Brawl and Limited start with two players as soon as you select the format. Commander defaults to four players and supports 2–6. Commander 2HG defaults to two teams and supports 2–6 teams, with two players per team. Use the wheel or side sections to adjust either count, then tap **Confirm**.
-3. In Single Arcana, Confirm opens the main dial. **P1 is always you**. In 2HG, P1/P2 are your team; P3/P4, P5/P6 and successive pairs form the other teams. All enemy seats appear in the top tabs.
-4. Tap the red/green life halves for -/+1, or hold for -/+5 per one-second beat. The encoder edits life immediately. Outer +/- controls adjust their selected counter.
-5. In Single Arcana, opponent tabs show incoming commander damage in Commander/2HG and the opponent's life in Classic/Brawl/Limited. Their round screens edit the corresponding value; central Back returns to P1. New games restore every tracked life total to the selected preset.
-6. Under **Gear > End Game**, confirm **End game** to finish the match and return to startup. Back cancels. Restarting or closing the application discards the current match.
+2. Classic, Brawl and Limited start with two players as soon as you select the format. Commander defaults to four players and supports 1–6 in Single and 2–6 in Multi. Commander 2HG defaults to two teams and supports 2–6 teams, with two players per team. Use the wheel or side sections to adjust the count, then tap **Confirm**.
+3. Single Commander shows each player's life in its own outward-facing seat. Tap a seat to select it for the wheel, or swipe inward to add life and outward to subtract it.
+4. Under **Gear > End Game**, confirm **End game** to finish the match and return to startup. Restarting or closing the app ends the current match.
 
 Life, counters, Undo/Redo history and live network membership are session-only. Restart Device starts a fresh session at startup. Your multiplayer device name, stable identity, watch face, display settings and selected connection remain saved independently.
 
@@ -175,13 +173,14 @@ The user completed a successful five-device multiplayer playtest on 2026-11-21, 
 
 | Format | Default seats | Starting life | Opponent display |
 | --- | --- | --- | --- |
-| Commander | 4 (2-6) | 40 each | Incoming commander damage |
+| Single Commander | 4 (1–6) | 40 each | Shared table dial for life totals |
+| Multi Commander | 4 (2–6) | 40 each | Personal dial with synchronized opponent life |
 | Classic | 2 | 20 each | Split dial |
 | 2HG | 2-6 teams, 4-12 players | 40 shared per team | Incoming commander damage |
 | Brawl | 2 | 25 each | Split dial |
 | Limited | 2 | 20 each | Split dial |
 
-On the split dial, tap a half to select the score for the wheel. Hold either score for one second to choose one of eight background colours for that half. The device remembers both colours across games and restarts. Open the center gear for settings and **Trackers**. **Watch Face** is available in Commander.
+In Classic, Brawl and Limited, tap either half of the split dial to select a score for the wheel. Hold a score for one second to choose its background colour. The center gear includes **Trackers**. The Single Commander table gear offers **New Game**, **Display** and **End Game**. **Watch Face** is available on the Multi Commander dial.
 
 2HG is the requested **Commander variant with 40 team life**, not the ordinary 30-life 2HG preset. P1/P2 share life and a poison count (loss warning at 15); other modes use poison 10. In the 2HG commander panel, **To P1 / To P2** selects the damage recipient. Damage to the two teammates is never added together for the 21-damage warning; linked life changes affect their shared total. Every opposing team's shared life is modeled independently. Each setup step adds/removes one whole team: **2 Teams / 4P** through **6 Teams / 12P**. Starter rolls select **T1-T6** as appropriate. Optional Energy/Experience/etc. remain local-player counters.
 
@@ -232,7 +231,7 @@ Poison uses the Phyrexian mark, and Energy, Rad and Shield use MTG glyphs source
 ## Commander damage and counters
 
 - **Linked damage:** Life linked ON deducts life once with each positive commander-damage adjustment. Record only is available when life is already adjusted or damage has special results such as infect. Poison and other consequences remain manual.
-- **Corrections:** counterclockwise/minus reduces damage. Record-only damage is removed first, then linked damage is removed with a refund of life actually deducted. This never refunds unlinked life loss. Use **Undo** for an exact reversal of the most recent transaction.
+- **Corrections:** counterclockwise/minus reduces damage. Record-only damage is removed first, then linked damage is removed with a refund of life actually deducted. The simulator's **Ctrl+Z** reverses the most recent transaction.
 - **Partners:** Trackers > Commander Damage > + Commander source adds an independent source for the selected owner's seat. In the radial opponent panel, tap the purple source section to cycle through that player's commanders. Source IDs remain separate even if renamed. A 21-damage warning is checked per source, not by adding partners together.
 - **Detailed receipts:** the existing Commander Damage list also offers a draft amount and explicit Apply action, useful for recording one combat event with its linked life change atomically.
 - **Poison:** use the side +/- controls when Poison is selected, or edit under Trackers. Default warning threshold 10; variants can change it under Deck Trackers.
@@ -273,9 +272,9 @@ The right panel provides encoder buttons, logical power, restart and new-game se
 
 ## Tests and scope
 
-`tools\run_tests.bat` runs thirteen suites including crash recovery, game rules, in-memory state snapshots, interrupted device-profile storage recovery, idle-backlight policy/timing statistics, BLE framing/radio fallback, firmware release compatibility, multiplayer protocol/profile behavior, real UDP discovery/sync, separate host/client processes, round-screen UI, SDL smoke and fresh startup across separate processes. Coverage includes all five formats; 2-6 teams and all twelve seats; startup update availability/About/contact navigation and cancelled setup; independent opponent life and commander damage; linked-life corrections; poison thresholds; retained counters; snapshot validation; corrupt profile-slot fallback; bounded Undo/Redo and five-second groups; battery bands; curved touch targets; pooled Undo glyphs; twelve shared watch-face layouts and their real selector; persistent appearance settings, legacy-profile migration and zero-brightness recovery; single-cover fade timing; persistent device identities; keyboard/host/join flows; duplicate and lost packets; rapid-edit coalescing; simultaneous teammate edits; and host/client discovery between separate processes. Screenshots are generated in `build/ui-*.bmp` and `build/simulator-*.bmp`. The separate `tests/firmware_tools_tests.py` checks that the installer rejects altered, incomplete and wrong-device factory backups without accessing hardware.
+`tools\run_tests.bat` runs thirteen suites for crash recovery, game rules, storage, idle behavior, firmware compatibility, BLE and LAN networking, the round-screen UI, and the simulator. UI tests exercise all six Single Commander layouts, outward-facing labels, independent score editing by touch and wheel, and the personal Multi Commander dial. Screenshots appear in `build/ui-*.bmp` and `build/simulator-*.bmp`. The separate `tests/firmware_tools_tests.py` checks the USB installer's backup and confirmation requirements with simulated devices.
 
-Commander tabs track incoming damage in Single ARCANA. Larger Classic tables show opponents' life in tabs. Commander 2HG shares life and poison within your team while keeping incoming commander damage separate by recipient. The device and simulator share the same LVGL code. See the [firmware build and validation notes](firmware/README.md).
+Commander 2HG shares life and poison within each team and records incoming commander damage by recipient. The device and simulator share the same LVGL code. See the [firmware build and validation notes](firmware/README.md).
 
 For core-only tests without graphical dependencies:
 

@@ -35,6 +35,13 @@ void AppUI::radialBack(Action action) {
  lv_obj_set_style_text_color(lv_obj_get_child(back,0),lv_color_hex(0xaaaaaa),0);
 }
 void AppUI::buildTools() {
+ if(view_==View::Gear&&tableDial()){
+  radialSector("New Game",0,3,AskReset,0,red,ToolIcon::Reset);
+  radialSector("Display",1,3,OpenDisplay,0,teal,ToolIcon::Brightness);
+  radialSector("End Game",2,3,RequestEnd,0,0x854050,ToolIcon::End);
+  radialBack(CloseDial);
+  return;
+ }
  if(view_==View::Gear) {
   const char* titles[]{"New Game","Flip Coin","Roll","End Game","Display","Watch Face"};
   const Action actions[]{AskReset,FlipCoin,RollD20,RequestEnd,OpenDisplay,OpenFaces};

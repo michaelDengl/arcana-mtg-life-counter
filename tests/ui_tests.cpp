@@ -126,7 +126,7 @@ int main() {
  auto* input=lv_indev_create();lv_indev_set_type(input,LV_INDEV_TYPE_POINTER);lv_indev_set_read_cb(input,read);
  lv_obj_set_style_bg_color(lv_screen_active(),lv_color_hex(0),0);
  auto* device=lv_obj_create(lv_screen_active());lv_obj_set_size(device,size,size);lv_obj_set_pos(device,0,0);
- TestRandom random;TestUpdate updates;mtg::AppUI ui(game,hardware,device,random,nullptr,nullptr,&updates);app=&ui;tick();screenshot("ui-startup.bmp");
+ TestRandom random;TestUpdate updates;mtg::AppUI tableUI(game,hardware,device,random,nullptr,nullptr,&updates);app=&tableUI;tick();screenshot("ui-startup.bmp");
  check(find(lv_screen_active(),"New Game")&&find(lv_screen_active(),"Update")&&find(lv_screen_active(),"About")&&!find(lv_screen_active(),"Continue"),"startup offers New Game, Update and About");
  check(lv_obj_has_state(lv_obj_get_parent(find(lv_screen_active(),"Update")),LV_STATE_DISABLED),"Update is disabled until a newer release is known");
  click("About");check(find(lv_screen_active(),"A R C A N A")&&find(lv_screen_active(),std::string("Version ")+mtg::appInfo::version),"About shows product and installed version");check(find(lv_screen_active(),"https://nova-dynamics.ch")&&find(lv_screen_active(),"MagicTG Kreuzlingen")&&!find(lv_screen_active(),"michaeldengl@hotmail.com"),"About shows the website in place of the personal email");
@@ -149,9 +149,38 @@ int main() {
  rotate(100);check(!game.state().active && game.player().life==40,"startup rotary cannot edit game");
  click("New Game");click("SINGLE ARCANA");screenshot("ui-formats.bmp");click("Commander");check(find(lv_screen_active(),"4-Players"),"four players by default");screenshot("ui-setup.bmp");
  rotate(100);check(find(lv_screen_active(),"6-Players"),"setup clamps at six");
- rotate(-100);check(find(lv_screen_active(),"2-Players"),"setup clamps at two");
+ rotate(-100);check(find(lv_screen_active(),"1-Player"),"Single Commander setup allows one player");
  click("Back");check(!game.state().active,"setup Back does not start a game");
- click("Commander");click("Confirm");check(game.state().active && game.state().playerCount==4,"confirmed four-player match");
+ for(unsigned seats=1;seats<=6;++seats){
+  if(seats>1){game.endGame();tableUI.showStartup();tick(12);click("New Game");click("SINGLE ARCANA");}
+  click("Commander");rotate(static_cast<int>(seats)-4);click("Confirm");tick(12);
+  check(tableUI.sharedLifeDial()&&game.state().playerCount==seats,"Single Commander opens a shared dial for the chosen number of seats");
+  for(unsigned seat=1;seat<=seats;++seat){
+   const double degrees=360.0*(seat-1)/seats,radians=(90+degrees)*3.141592653589793/180;
+   if(seats>1){
+    auto* caption=find(lv_screen_active(),"P"+std::to_string(seat));
+    check(caption&&lv_obj_get_style_transform_rotation(caption,0)==std::lround(degrees*10),"each seat caption faces outward");
+   }
+   auto x=[&](int r){return static_cast<int>(std::lround(180+r*std::cos(radians)));};
+   auto y=[&](int r){return static_cast<int>(std::lround(180+r*std::sin(radians)));};
+   swipe(x(134),y(134),y(94),x(94));
+   check(game.life(seat)==43,"swiping inward raises the touched seat’s life");
+   rotate(-1);
+   for(unsigned other=1;other<=seats;++other)check(game.life(other)==(other<=seat?42:40),"wheel edits the selected seat while the other totals stay independent");
+  }
+  if(seats==1||seats==4||seats==6)screenshot(("ui-commander-table-"+std::to_string(seats)+".bmp").c_str());
+ }
+ swipe(180,266,305,180);check(game.life(1)==39&&game.life(2)==42,"an outward swipe subtracts from the starting seat");
+ swipe(180,298,154,180);check(game.life(1)==51&&game.life(4)==42,"crossing the center preserves the seat selected at the start of the swipe");
+ tableUI.openTrackers();tick();check(!find(lv_screen_active(),"TRACKERS"),"the table dial keeps the tracker shortcut out of life-only play");
+ click(LV_SYMBOL_SETTINGS);check(find(lv_screen_active(),"Display")&&!find(lv_screen_active(),"Watch Face")&&!find(lv_screen_active(),"Trackers"),"the table settings offer display and match controls");
+ click("Display");click("Life Only: OFF");click("Back");click("Back");tick(310);
+ check(tableUI.lifeOnlyIdle()&&find(lv_screen_active(),"51")&&find(lv_screen_active(),"42")&&!find(lv_screen_active(),LV_SYMBOL_SETTINGS),"idle mode keeps the table life scores visible");
+ clickAt(180,285);check(!tableUI.lifeOnlyIdle()&&game.life(1)==51,"a wake tap selects a seat without editing life");
+
+ // Seed the simulator's personal-face preview to exercise each existing control.
+ game.startNewGame(4);
+ mtg::AppUI ui(game,hardware,device,random,nullptr,nullptr,&updates);app=&ui;ui.goHome();tick(12);
  check(!find(lv_screen_active(),"P1") && find(lv_screen_active(),"P4") && !find(lv_screen_active(),"P5"),"tabs match selected player count");screenshot("ui-home.bmp");
  tick(30);auto idleFlushes=flushCount;tick(50);check(flushCount==idleFlushes,"idle life face must not continuously invalidate/redraw");
  check(!find(lv_screen_active(),"Undo"),"Commander dial has no Undo button");
@@ -237,7 +266,7 @@ int main() {
  click(LV_SYMBOL_SETTINGS);click("End Game");click("Back");check(game.state().active&&find(lv_screen_active(),"Display"),"cancel End Game returns to gear menu");
  click("End Game");click("End game");check(!game.state().active,"explicitly ended match");
  check(find(lv_screen_active(),"New Game")&&!find(lv_screen_active(),"Continue"),"ended game returns to New Game only");screenshot("ui-ended.bmp");
- click("New Game");click("SINGLE ARCANA");click("Commander");rotate(2);click("Confirm");screenshot("ui-six-players.bmp");check(game.state().playerCount==6&&find(lv_screen_active(),"P6"),"six-player tabs");screenshot("ui-six-players.bmp");
+ game.startNewGame(6);ui.goHome();tick(12);check(find(lv_screen_active(),"P6"),"personal Commander preview supports six-player tabs");screenshot("ui-six-players.bmp");
  click(LV_SYMBOL_SETTINGS);click("Display");click("Brightness");rotate(-1000);check(hardware.brightness()==0&&find(lv_screen_active(),"0%"),"brightness minimum");rotate(1000);check(hardware.brightness()==100&&find(lv_screen_active(),"100%"),"brightness maximum");rotate(-35);check(hardware.brightness()==65,"brightness encoder adjustment");click("+");check(hardware.brightness()==66,"brightness plus button");click("-");check(hardware.brightness()==65,"brightness minus button");clickAt(180,122);check(hardware.brightness()>=49&&hardware.brightness()<=51,"brightness touch slider");hardware.setBrightness(65);tick();screenshot("ui-brightness.bmp");click("Back");check(find(lv_screen_active(),"Dim After"),"brightness Back returns one step");click("Back");click("Back");hardware.setBrightness(100);
  auto beforeTools=game.serialize();click(LV_SYMBOL_SETTINGS);screenshot("ui-tools.bmp");click("Flip Coin");check(find(lv_screen_active(),"HEADS"),"heads result from injected randomness");screenshot("ui-coin.bmp");
  click("Flip again");check(find(lv_screen_active(),"TAILS"),"tails result");click("Back");click("Back");
@@ -246,7 +275,9 @@ int main() {
  game.adjustLife(-5);game.adjustCounter(mtg::Counter::Treasure,7);game.adjustCounter(mtg::Counter::Poison,3);tick();
  click(LV_SYMBOL_SETTINGS);click("New Game");screenshot("ui-reset-confirm.bmp");click("No");check(game.player().life==35&&game.player().counters[6]==7,"No preserves match");
  auto preservedMatch=game.serialize();click("New Game");click("Yes");click("SINGLE ARCANA");click("Commander");click("Back");click("Back");click("Back");check(game.serialize()==preservedMatch&&find(lv_screen_active(),"New Game"),"cancel format setup preserves current match");
- click("New Game");click("Yes");click("SINGLE ARCANA");click("Commander");rotate(2);click("Confirm");check(game.state().playerCount==6&&game.player().life==40&&game.player().counters[6]==0&&game.player().counters[0]==0,"Yes resets current player count and stats");
+ app=&tableUI;tableUI.goHome();tick(12);
+ click(LV_SYMBOL_SETTINGS);click("New Game");click("Yes");click("SINGLE ARCANA");click("Commander");rotate(2);click("Confirm");check(tableUI.sharedLifeDial()&&game.state().playerCount==6&&game.player().life==40&&game.player().counters[6]==0&&game.player().counters[0]==0,"starting a table game resets player count and stats");
+ app=&ui;ui.goHome();tick(12);
  game.startNewGame(1);ui.goHome();tick();check(!find(lv_screen_active(),"P1")&&!find(lv_screen_active(),"P2")&&find(lv_screen_active(),LV_SYMBOL_SETTINGS),"solo layout has no opponent tabs");
  game.startNewGame(4);ui.goHome();tick();rotate(-5);rotate(-5);
  check(game.player().life==30&&!find(lv_screen_active(),"Undo -10"),"two -5 rotations update life without a visible Undo control");screenshot("ui-adjustments-home.bmp");
@@ -382,10 +413,11 @@ int main() {
  wire.incoming.push_back({"remote",Json{{"v",1},{"t","advert"},{"game","bob-game"},{"name","BOB"},{"format",0},{"capacity",4},{"joined",1},{"started",false}}.dump()});tick(12);check(find(lv_screen_active(),"BOB"),"host name appears in browser");screenshot("ui-discovered-games.bmp");click("BOB");
  auto networkState=[&](unsigned seq,bool started,int bobLife){return Json{{"v",1},{"t","state"},{"game","bob-game"},{"seq",seq},{"format",0},{"capacity",4},{"started",started},{"members",Json::array({Json{{"id",bobId},{"name","BOB"},{"seat",1},{"life",bobLife},{"counters",std::array<int,8>{}},{"ack",0},{"online",true}},Json{{"id",identity.id()},{"name","ALICE"},{"seat",2},{"life",40},{"counters",std::array<int,8>{}},{"ack",0},{"online",true}}})}}.dump();};
  wire.incoming.push_back({"remote",networkState(1,false,40)});tick(12);check(find(lv_screen_active(),"Waiting"),"joined guest waits for host start");screenshot("ui-network-lobby.bmp");
- wire.incoming.push_back({"remote",networkState(2,true,40)});tick(12);check(find(lv_screen_active(),"BOB")&&!find(lv_screen_active(),"P2"),"registered name replaces player number");auto* ownName=labelAt(lv_screen_active(),180,112);check(ownName&&std::string(lv_label_get_text(ownName))=="ALICE","own saved name appears above the upper icon in Multi");screenshot("ui-multi-home.bmp");
+ wire.incoming.push_back({"remote",networkState(2,true,40)});tick(12);check(!multiUI.sharedLifeDial()&&find(lv_screen_active(),"BOB")&&!find(lv_screen_active(),"P2"),"Multi Commander uses its personal dial with registered names");auto* ownName=labelAt(lv_screen_active(),180,112);check(ownName&&std::string(lv_label_get_text(ownName))=="ALICE","own saved name appears above the upper icon in Multi");screenshot("ui-multi-home.bmp");
+ click(LV_SYMBOL_SETTINGS);check(find(lv_screen_active(),"Watch Face")&&find(lv_screen_active(),"Roll"),"Multi Commander retains the full settings menu");click("Back");
  click("BOB");check(find(lv_screen_active(),"Synced"),"remote player life is read-only");rotate(5);check(game.player().life==40&&networking.opponents()[0].life==40,"guest cannot edit another player's life");
  wire.incoming.push_back({"remote",networkState(3,true,32)});tick(12);check(find(lv_screen_active(),"32"),"remote life refreshes in player menu");screenshot("ui-multi-opponent.bmp");click("Back");
- click(LV_SYMBOL_SETTINGS);click("New Game");click("Yes");click("SINGLE ARCANA");click("Commander");click("Confirm");check(identity.name()=="ALICE"&&!networking.attached(),"new single game preserves identity and leaves network");
+ click(LV_SYMBOL_SETTINGS);click("New Game");click("Yes");click("SINGLE ARCANA");click("Commander");click("Confirm");check(multiUI.sharedLifeDial()&&identity.name()=="ALICE"&&!networking.attached(),"new Single Commander game opens the table and leaves the network");
  click(LV_SYMBOL_SETTINGS);click("New Game");click("Yes");click("MULTI ARCANA");check(find(lv_screen_active(),"ALICE"),"name entry remembers saved name");click("CHANGE");check(identity.name()=="ALICE","CHANGE preserves the previously saved name");for(const char* key:{"A","L","I","C","E"})click(key);click("OK");click("Host");click("Classic");check(networking.hosting()&&networking.capacity()==2&&find(lv_screen_active(),"Start game")&&!find(lv_screen_active(),"Confirm"),"duel host skips player setup and opens a two-seat lobby");click("Start game");check(networking.started()&&find(lv_screen_active(),"ALICE")&&find(lv_screen_active(),"P2"),"duel host starts with one device and displays both seats");
  hardware.setTouch({180,253,true});tick(55);hardware.setTouch({180,253,false});tick(5);click("Green");
  mtg::DeviceProfile colorRestart(&profileMemory);check(colorRestart.load()&&colorRestart.duelColors()==std::array<unsigned,2>{3,1},"duel side colours survive a profile reload");

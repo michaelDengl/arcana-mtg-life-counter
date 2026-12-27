@@ -1,5 +1,7 @@
 # ARCANA on Guition JC3636K718
 
+**[v0.17.8](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.8)** adds a shared life dial for one to six people in **Single ARCANA → Commander**. Each score faces out toward its player. Existing knobs can update over Wi-Fi. For a factory-new knob, use the [Windows USB installer](#install-a-factory-new-knob-on-windows).
+
 **[v0.17.7](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.7)** adds a [crash recorder](../docs/crash-recorder.md). Use **About > Diagnostics** to review the last report or run a controlled restart test. The dual OTA slots and device profile layout are unchanged.
 
 **v0.17.6** adds a one-second hold on either split-dial score to choose one of eight saved background colours. Classic, Brawl and Limited use a fixed two-player setup. The release removes on-screen Undo buttons and the split dial's swipe arrows. Install [v0.17.6](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.6) through the knob's **Update** menu.
