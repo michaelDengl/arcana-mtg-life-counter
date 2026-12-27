@@ -2,13 +2,15 @@
 
 The JC3636K718 displays **CRASH REPORT** after a recognized abnormal reset. Take a photo before pressing **Continue**. If the screen has dimmed, wake it with the wheel. The report stays open until dismissed. **About > Diagnostics** reopens the most recent saved report. The match still ends on restart.
 
+From v0.17.9, tap **Recorder ON/OFF** in **About > Diagnostics** to change whether new crashes are recorded. The recorder starts enabled by default, and the choice takes effect immediately and survives restart and wireless updates. Switching it off stops new checkpoints and hides **Test restart**. The last saved report remains available.
+
 ![Illustrative simulator report with a deliberately selected LCD timeout](previews/ui-crash-report.png)
 
 This simulator example uses a synthetic timeout. The intermittent wheel problem has no confirmed cause yet.
 
 ## Check the recorder after installing
 
-1. Confirm **About** shows version 0.17.7. Choose **Diagnostics > Test restart**. The **Restart** button appears after the firmware completes its boot checks.
+1. Open **About > Diagnostics**, enable the recorder if it is off, and choose **Test restart**. The **Restart** button appears after the firmware completes its boot checks.
 2. Tap **Restart**. The knob performs a normal software restart with a one-use marker in retained memory. Look for **RECORDER TEST** and **Restart test passed**, then tap **Continue**. The test does not write over the previous crash. A plain startup without this screen means the test did not confirm retention.
 3. For an input check, start a disposable Commander match, turn slowly by one step, end the game, and repeat the test without turning the wheel or touching a life control again. The report should show the last dial input. Try a tap instead, or a swipe on the split dial, to compare.
 4. To investigate a real problem, play on the same power source and face where it occurred. Compare wheel and touch at the same pace. A USB connection changes power management and can suppress light sleep.

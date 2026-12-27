@@ -1,6 +1,6 @@
 # ARCANA on Guition JC3636K718
 
-**[v0.17.8](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.8)** adds a shared life dial for one to six people in **Single ARCANA → Commander**. Each score faces out toward its player. Existing knobs can update over Wi-Fi. For a factory-new knob, use the [Windows USB installer](#install-a-factory-new-knob-on-windows).
+**[v0.17.9](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.9)** adds the **Recorder ON/OFF** switch in **About > Diagnostics**. Existing knobs can update over Wi-Fi. The [Windows USB installer](#install-a-factory-new-knob-on-windows) uses prebuilt release images.
 
 **[v0.17.7](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.7)** adds a [crash recorder](../docs/crash-recorder.md). Use **About > Diagnostics** to review the last report or run a controlled restart test. The dual OTA slots and device profile layout are unchanged.
 
@@ -56,12 +56,12 @@ Use the **ARCANA hardware** submenu. The legacy Wi-Fi SSID/password options are 
 
 ## Install a factory-new knob on Windows
 
-1. Connect one Guition JC3636K718 with a USB data cable. In its factory Settings, turn USB HID off, exit Settings to save, and restart the knob.
-2. Double-click [install_new_arcana.bat](../tools/install_new_arcana.bat) and select the knob's COM port from the list.
-3. The installer reads and verifies a full 16 MB factory backup in `backups/`. Confirm the model and selected port, then type `INSTALL` to replace the factory software.
-4. Check the display, touch, and wheel after the knob restarts. Repeat with the next factory-new unit.
+1. Download and extract the [Windows USB package](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/download/v0.17.9/arcana-jc3636k718-usb.zip). Install Python 3.11 with the Windows Python launcher if needed. The first run installs esptool.
+2. Connect one Guition JC3636K718 with a USB data cable. In its factory Settings, turn USB HID off, exit Settings to save, and restart the knob.
+3. Run **Install ARCANA.bat** and select the knob's COM port. The installer reads and verifies a full 16 MB factory backup in `backups/`. Confirm the model and selected port, then type `INSTALL` to replace the factory software.
+4. Check the display, touch, and wheel after the knob restarts. Keep the extracted folder and run the same launcher for the next factory-new unit.
 
-The launcher reuses the USB build for the firmware version in this checkout. The first build or a new version can take several minutes. An ARCANA application detected in the backup blocks factory setup. On knobs already running OTA-enabled ARCANA, use [Wi-Fi Update](OTA.md#install-an-update) for routine upgrades.
+From a released source checkout, [install_new_arcana.bat](../tools/install_new_arcana.bat) downloads and caches the prebuilt USB files for that version. Both launchers verify the images and use the same guided backup and flash procedure. An ARCANA application detected in the backup blocks factory setup. On knobs already running OTA-enabled ARCANA, use [Wi-Fi Update](OTA.md#install-an-update) for routine upgrades.
 
 ## Enable the programming port for manual USB service
 

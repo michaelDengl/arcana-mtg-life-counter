@@ -2,16 +2,26 @@
 import argparse
 import datetime
 import hashlib
+import io
 import json
 import pathlib
 import re
 import subprocess
 import struct
 import sys
+import tempfile
+import urllib.request
+import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build-esp32/jc3636k718"
 FLASH_SIZE = 16 * 1024 * 1024
+USB_ASSET = "arcana-jc3636k718-usb.zip"
+USB_PAYLOAD = "usb-firmware"
+USB_MANIFEST = "manifest.json"
+USB_FILES = ("bootloader.bin", "partitions.bin", "firmware.bin", "ota_data_initial.bin",
+             "flasher_args.json")
+USB_ARCHIVE_LIMIT = 8 * 1024 * 1024
 
 
 def esptool(port, *args, capture=False, reset=True):
@@ -122,10 +132,10 @@ def flash_images(build):
     return images, ota, offsets
 
 
-def install(port, backup_path, initialize_storage):
+def install(port, backup_path, initialize_storage, build=BUILD):
     mac = identify(port)
     validate_backup(backup_path, mac)
-    images, ota, offsets = flash_images(BUILD)
+    images, ota, offsets = flash_images(build)
     # Explicit first-install option only. Subsequent updates preserve the device profile and existing storage.
     if initialize_storage:
         esptool(port, "erase_region", "0x9000", "0x7000", reset=False)
@@ -134,9 +144,7 @@ def install(port, backup_path, initialize_storage):
         # Select the USB-installed slot without touching NVS or device-name storage.
         esptool(port, "erase_region", "0x6f0000", "0x2000", reset=False)
     esptool(port, "write_flash", "--flash_size", "16MB", *images, reset=False)
-    pairs=list(zip(images[::2], images[1::2]))
-    for index,(offset, path) in enumerate(pairs):
-        esptool(port, "verify_flash", offset, path, reset=index==len(pairs)-1)
+    esptool(port, "verify_flash", *images)
     print("Firmware written and verified. Restart the knob and check screen, touch and rotation.")
 
 
@@ -150,19 +158,64 @@ def arcana_app_version(path, offset=0):
     return None
 
 
-def prepare_factory_build():
+def source_version():
     info = (ROOT / "src/core/AppInfo.hpp").read_text(encoding="utf-8")
-    version = re.search(r'version="([0-9]+\.[0-9]+\.[0-9]+)"', info)[1]
-    firmware = BUILD / "firmware.bin"
-    required = ("firmware.bin", "bootloader.bin", "partitions.bin", "flasher_args.json")
-    if any(not (BUILD / name).is_file() for name in required) or arcana_app_version(firmware) != version:
-        print(f"Preparing the ARCANA {version} USB files. This build is reused for the next knobs.", flush=True)
-        subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                        str(ROOT / "tools/build_firmware.ps1")], cwd=ROOT, check=True)
-    _, ota, _ = flash_images(BUILD)
-    if not ota or arcana_app_version(firmware) != version:
-        raise RuntimeError(f"Expected an ARCANA {version} build with the two-slot OTA layout.")
+    return re.search(r'version="([0-9]+\.[0-9]+\.[0-9]+)"', info)[1]
+
+
+def verify_usb_package(build, expected_version=None):
+    manifest = json.loads((build / USB_MANIFEST).read_text(encoding="utf-8"))
+    version = manifest.get("version")
+    checksums = manifest.get("sha256", {})
+    if (manifest.get("board") != "jc3636k718" or manifest.get("layout") != "arcana-ota-v1"
+            or not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+            or (expected_version is not None and version != expected_version)
+            or not isinstance(checksums, dict) or set(checksums) != set(USB_FILES)):
+        raise RuntimeError("The USB firmware manifest does not match this board or version.")
+    for name, checksum in checksums.items():
+        if digest(build / name) != checksum:
+            raise RuntimeError(f"USB firmware checksum mismatch: {name}")
+    _, ota, offsets = flash_images(build)
+    if not ota or 0x6F0000 not in offsets or arcana_app_version(build / "firmware.bin") != version:
+        raise RuntimeError(f"Expected ARCANA {version} USB firmware with both OTA slots and initial OTA data.")
     return version
+
+
+def cache_factory_firmware(version, destination):
+    url = ("https://github.com/michaelDengl/arcana-mtg-life-counter/releases/download/"
+           f"v{version}/{USB_ASSET}")
+    print(f"Downloading prebuilt ARCANA {version} USB firmware from GitHub.", flush=True)
+    with urllib.request.urlopen(url, timeout=30) as response:
+        data = response.read(USB_ARCHIVE_LIMIT + 1)
+    if len(data) > USB_ARCHIVE_LIMIT:
+        raise RuntimeError("The USB firmware download exceeds the expected size.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with (zipfile.ZipFile(io.BytesIO(data)) as archive,
+          tempfile.TemporaryDirectory(dir=destination.parent) as temporary):
+        staged = pathlib.Path(temporary) / USB_PAYLOAD
+        staged.mkdir()
+        for name in (*USB_FILES, USB_MANIFEST):
+            member = archive.getinfo(f"{USB_PAYLOAD}/{name}")
+            if not 0 < member.file_size <= USB_ARCHIVE_LIMIT:
+                raise RuntimeError(f"Unexpected size for USB firmware file: {name}")
+            (staged / name).write_bytes(archive.read(member))
+        verify_usb_package(staged, version)
+        try:
+            staged.rename(destination)
+        except OSError:
+            if not destination.is_dir():
+                raise
+
+
+def prepare_factory_firmware():
+    bundled = ROOT / USB_PAYLOAD
+    if bundled.is_dir():
+        return verify_usb_package(bundled), bundled
+    version = source_version()
+    cached = ROOT / ".tools" / "usb-releases" / version
+    if not cached.is_dir():
+        cache_factory_firmware(version, cached)
+    return verify_usb_package(cached, version), cached
 
 
 def choose_port():
@@ -179,7 +232,7 @@ def choose_port():
 
 
 def install_new():
-    version = prepare_factory_build()
+    version, build = prepare_factory_firmware()
     print(f"ARCANA {version} USB setup for a factory-new Guition JC3636K718.")
     print("Connect one knob by USB. In the factory Settings, turn HID off and restart the knob.")
     port = choose_port()
@@ -190,7 +243,7 @@ def install_new():
     if input("Confirm this is the factory-new Guition knob. Type INSTALL to continue: ").strip() != "INSTALL":
         print("Installation cancelled. The backup has been kept.")
         return
-    install(port, saved, initialize_storage=True)
+    install(port, saved, initialize_storage=True, build=build)
     print("For future updates, use Update on the ARCANA startup screen.")
 
 
@@ -227,7 +280,8 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+    except (OSError, RuntimeError, ValueError, KeyError, subprocess.CalledProcessError,
+            zipfile.BadZipFile) as error:
         sys.exit(str(error))
     except (EOFError, KeyboardInterrupt):
         sys.exit("Installation stopped. Keep any backup created for this knob.")

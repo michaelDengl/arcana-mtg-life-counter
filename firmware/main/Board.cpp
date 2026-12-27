@@ -251,17 +251,17 @@ void Board::flush(lv_display_t* display,const lv_area_t* area,uint8_t* pixels) {
   blackOutsideFace(b.dmaBuffer_,area->x1,y,w,height,2);
   lv_draw_sw_rgb565_swap(b.dmaBuffer_,w*height);
   using Stage=CrashRecorder::Stage;
-  b.recorder_.timestamp(esp_timer_get_time()/1000);
+  if(b.recorder_.enabled())b.recorder_.timestamp(esp_timer_get_time()/1000);
   b.recorder_.mark(Stage::LcdSend,y,height);
   const auto error=esp_lcd_panel_draw_bitmap(b.panel_,area->x1,y,area->x2+1,y+height,b.dmaBuffer_);
   if(error!=ESP_OK){
-   b.recorder_.timestamp(esp_timer_get_time()/1000);
+   if(b.recorder_.enabled())b.recorder_.timestamp(esp_timer_get_time()/1000);
    b.recorder_.mark(Stage::LcdError,y,height,error);
    ESP_ERROR_CHECK(error);
   }
   b.recorder_.mark(Stage::LcdWait,y,height);
   if(xSemaphoreTake(b.txDone_,pdMS_TO_TICKS(100))!=pdTRUE){
-   b.recorder_.timestamp(esp_timer_get_time()/1000);
+   if(b.recorder_.enabled())b.recorder_.timestamp(esp_timer_get_time()/1000);
    b.recorder_.mark(Stage::LcdTimeout,y,height,ESP_ERR_TIMEOUT);
    ESP_ERROR_CHECK(ESP_ERR_TIMEOUT);
   }

@@ -538,6 +538,10 @@ int main() {
  check(find(lv_screen_active(),"CRASH REPORT")&&find(lv_screen_active(),"P1 life  40 to 39")&&find(lv_screen_active(),"LCD timeout / rows 140-179"),"automatic crash screen shows action and transfer stage");
  screenshot("ui-crash-report.bmp");click("Continue");check(find(lv_screen_active(),"New Game"),"crash is dismissible");
  click("About");click("Diagnostics");check(find(lv_screen_active(),"LAST CRASH"),"reopen last crash");
+ click("Recorder ON");
+ check(!recovered.enabled()&&find(lv_screen_active(),"Recorder OFF")&&find(lv_screen_active(),"LAST CRASH")&&!find(lv_screen_active(),"Test restart"),"disable from Diagnostics, preserve the last report and hide test restart");
+ screenshot("ui-recorder-off.bmp");
+ click("Recorder OFF");check(recovered.enabled(),"switch is available while the recorder is off");
  screenshot("ui-last-crash.bmp");click("Test restart");recovered.enableTest();tick();
  click("Restart");check(recovered.testRequested(),"test restart requires confirmation");
  recovered.sample(8000,92160,C::externalPower,false);recovered.mark(C::Stage::Test);

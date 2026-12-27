@@ -34,10 +34,14 @@ public:
  static constexpr uint32_t unknownBattery=101, externalPower=102;
  static constexpr size_t versionBytes=std::string_view(appInfo::version).size()+1;
  static constexpr uint32_t schema=0x41524301; // ARC + storage format
- explicit CrashRecorder(Journal& memory):memory_(memory) {}
+ using SaveEnabled = bool (*)(bool);
+ explicit CrashRecorder(Journal& memory,SaveEnabled saveEnabled=nullptr)
+  :memory_(memory),saveEnabled_(saveEnabled) {}
 
  // An ordinary software reboot is a test only with an explicit one-shot marker.
- void begin(Reason reason,bool softwareReset=false) {
+ void begin(Reason reason,bool softwareReset=false,bool enabled=true) {
+  enabled_=enabled;
+  if(!enabled_){clearCheckpoints();return;}
   const auto* previous=latest();
   bool test=softwareReset && previous && previous->stage==Stage::Test;
   if(test)reason=Reason::Test;
@@ -49,12 +53,16 @@ public:
    current_.checksum=reportChecksum(current_);
    fresh_=true;
   }
-  memory_.slots[0].seal=memory_.slots[1].seal=0;
-  live_={};
-  live_.battery=unknownBattery;
-  static_assert(versionBytes<=sizeof(live_.version));
-  std::memcpy(live_.version,appInfo::version,versionBytes);
-  mark(Stage::Boot);
+  startCheckpoints();
+ }
+ bool enabled() const {return enabled_;}
+ bool setEnabled(bool enabled) {
+  if(enabled==enabled_)return true;
+  if(saveEnabled_&&!saveEnabled_(enabled))return false;
+  enabled_=enabled;
+  if(enabled_)startCheckpoints();
+  else {clearCheckpoints();testRequested_=false;dismiss();}
+  return true;
  }
  static bool valid(const Report& r) {
   return r.schema==schema && r.reason>Reason::None && r.reason<Reason::Test &&
@@ -71,21 +79,24 @@ public:
  bool stored() const {return stored_;}
  void dismiss(){if(auto* r=pendingSave())saved_=*r;fresh_=false;}
  void enableTest(){testEnabled_=true;}
- bool testEnabled() const {return testEnabled_;}
- void requestTest(){if(testEnabled_)testRequested_=true;}
+ bool testEnabled() const {return enabled_&&testEnabled_;}
+ void requestTest(){if(testEnabled())testRequested_=true;}
  bool testRequested() const {return testRequested_;}
- void timestamp(uint32_t now){live_.uptimeMs=now;}
+ void timestamp(uint32_t now){if(enabled_)live_.uptimeMs=now;}
  void sample(uint32_t now,uint32_t heap,uint32_t battery,bool dimmed) {
-  timestamp(now); live_.heapBytes=heap; live_.battery=battery; live_.dimmed=dimmed;
+  if(!enabled_)return;
+  live_.uptimeMs=now;live_.heapBytes=heap;live_.battery=battery;live_.dimmed=dimmed;
  }
  void input(Input kind,int64_t delta,unsigned player,int64_t before,unsigned face,bool split) {
+  if(!enabled_)return;
   live_.input=kind;live_.delta=delta;live_.inputMs=live_.uptimeMs;
   live_.player=player;live_.before=live_.after=before;live_.complete=0;
   live_.face=face;live_.split=split;
   mark(Stage::Input);
  }
- void applied(int64_t after){live_.after=after;live_.complete=1;mark(Stage::Refresh);}
+ void applied(int64_t after){if(enabled_){live_.after=after;live_.complete=1;mark(Stage::Refresh);}}
  void mark(Stage stage,uint32_t row=0,uint32_t rows=0,int32_t error=0) {
+  if(!enabled_)return;
   live_.stage=stage;live_.row=row;live_.rows=rows;live_.error=error;
   if(++live_.sequence==0)live_.sequence=2; // preserve alternating slot order
   auto& slot=memory_.slots[live_.sequence&1];
@@ -97,6 +108,18 @@ public:
   std::atomic_thread_fence(std::memory_order_seq_cst);
  }
 private:
+ void clearCheckpoints(){
+  memory_.slots[0].seal=memory_.slots[1].seal=0;
+  std::atomic_thread_fence(std::memory_order_seq_cst);
+ }
+ void startCheckpoints(){
+  clearCheckpoints();
+  live_={};
+  live_.battery=unknownBattery;
+  static_assert(versionBytes<=sizeof(live_.version));
+  std::memcpy(live_.version,appInfo::version,versionBytes);
+  mark(Stage::Boot);
+ }
  // A small rolling checksum guards against torn writes and stale RTC contents.
  static uint32_t checksum(const void* ptr,size_t n) {
   auto* p=static_cast<const unsigned char*>(ptr);
@@ -121,8 +144,9 @@ private:
   return result;
  }
  Journal& memory_;
+ SaveEnabled saveEnabled_;
  Snapshot live_{};
  Report current_{},saved_{};
- bool fresh_=false,stored_=false,testEnabled_=false,testRequested_=false;
+ bool enabled_=true,fresh_=false,stored_=false,testEnabled_=false,testRequested_=false;
 };
 }

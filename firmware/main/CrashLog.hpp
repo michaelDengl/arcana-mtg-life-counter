@@ -8,6 +8,28 @@
 #include "nvs.h"
 
 namespace mtg {
+inline bool crashRecorderEnabled(){
+ uint8_t enabled=1;
+ nvs_handle_t handle;
+ if(nvs_open("arcana_diag",NVS_READONLY,&handle)==ESP_OK){
+  if(nvs_get_u8(handle,"enabled",&enabled)!=ESP_OK)enabled=1;
+  nvs_close(handle);
+ }
+ return enabled!=0;
+}
+
+inline bool saveCrashRecorderEnabled(bool enabled){
+ nvs_handle_t handle;
+ auto error=nvs_open("arcana_diag",NVS_READWRITE,&handle);
+ if(error==ESP_OK){
+  error=nvs_set_u8(handle,"enabled",enabled);
+  if(error==ESP_OK)error=nvs_commit(handle);
+  nvs_close(handle);
+ }
+ if(error!=ESP_OK)ESP_LOGW("CRASH","Cannot save recorder setting (%s)",esp_err_to_name(error));
+ return error==ESP_OK;
+}
+
 inline CrashRecorder::Reason faultReason(esp_reset_reason_t reset){
  using R=CrashRecorder::Reason;
  switch(reset){
@@ -22,7 +44,7 @@ inline CrashRecorder::Reason faultReason(esp_reset_reason_t reset){
  }
 }
 
-// One separate NVS key, updated once on recovery. A missing/full namespace
+// The report key is updated once on recovery. A missing/full namespace
 // must never block boot, erase settings or prevent an in-memory report.
 inline void loadCrashLog(CrashRecorder& recorder){
  const auto* pending=recorder.pendingSave();

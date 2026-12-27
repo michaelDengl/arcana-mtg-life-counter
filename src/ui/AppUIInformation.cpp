@@ -64,9 +64,8 @@ void AppUI::buildDiagnostics(){
  const auto* report=recorder_->report();
  if(!report){
   line("Diagnostics",74,violet,&lv_font_montserrat_20);
-  line("Crash recorder active",129,teal,&lv_font_montserrat_20);
-  line("No saved crash report",171,muted);
-  line(std::string("Firmware ")+appInfo::version,199);
+  line("No saved crash report",137,muted);
+  line(std::string("Firmware ")+appInfo::version,166);
  }else{
   const auto& d=report->data;
   const bool test=report->reason==R::Reason::Test;
@@ -78,31 +77,37 @@ void AppUI::buildDiagnostics(){
   }else{
    std::string stage=stageText(d.stage);
    if(d.rows)stage+=" / rows "+std::to_string(d.row)+"-"+std::to_string(d.row+d.rows-1);
-   line(stage,95,violet);
+   line(stage,91,violet);
    if(d.input!=R::Input::None){
     std::string input=d.input==R::Input::Wheel?"Wheel ":"Touch ";
     input+=(d.delta>0?"+":"")+std::to_string(d.delta);
     const auto age=d.uptimeMs-d.inputMs;
     input+=" / "+(age<10000?std::to_string(age)+" ms":std::to_string(age/1000)+" s")+" earlier";
-    line(input,120);
+    line(input,110);
     if(d.player){
      std::string score="P"+std::to_string(d.player)+" life  "+std::to_string(d.before);
      score+=d.complete?" to "+std::to_string(d.after):" (pending)";
-     line(score,143,teal);
-    }else line("Opponent control",143,teal);
-    line(d.split?"Split dial":d.face<faceDesigns.size()?faceDesigns[d.face].name:"Other face",166);
-   }else line("No score input recorded",143,muted);
+     line(score,129,teal);
+    }else line("Opponent control",129,teal);
+    line(d.split?"Split dial":d.face<faceDesigns.size()?faceDesigns[d.face].name:"Other face",148);
+   }else line("No score input recorded",129,muted);
    auto power=d.battery==R::externalPower?"External power":d.battery==R::unknownBattery?"Power unknown":"Battery ~"+std::to_string(d.battery)+"%";
-   line(power+" / "+(d.dimmed?"dimmed":"awake"),192,muted);
-   line("Up "+uptime(d.uptimeMs)+" / "+std::to_string(d.heapBytes/1024)+" KB free",214,muted);
-   line(std::string("v")+d.version+(d.error?" / error "+std::to_string(d.error):""),236,muted);
+   line(power+" / "+(d.dimmed?"dimmed":"awake"),169,muted);
+   line("Up "+uptime(d.uptimeMs)+" / "+std::to_string(d.heapBytes/1024)+" KB free",188,muted);
+   line(std::string("v")+d.version+(d.error?" / error "+std::to_string(d.error):""),207,muted);
   }
-  if(!test&&!recorder_->stored())line("Save failed - take a photo",258,0xff8594);
+  if(!test&&!recorder_->stored()&&notice_.empty())line("Save failed - take a photo",226,0xff8594);
  }
  if(reportAtStartup_)button(screen_,"Continue",103,282,154,40,CloseDiagnostics,0,0x176457);
  else{
-  button(screen_,"Back",73,278,86,38,CloseDiagnostics);
-  button(screen_,"Test restart",167,278,120,38,AskTest,0,0x184758);
+  if(!notice_.empty())line(notice_,226,0xff8594);
+  const bool enabled=recorder_->enabled();
+  button(screen_,enabled?"Recorder ON":"Recorder OFF",96,247,168,34,ToggleRecorder,0,
+         enabled?0x176457:0x283744);
+  if(enabled){
+   button(screen_,"Back",73,286,86,34,CloseDiagnostics);
+   button(screen_,"Test restart",167,286,120,34,AskTest,0,0x184758);
+  }else button(screen_,"Back",123,286,114,34,CloseDiagnostics);
  }
 }
 void AppUI::buildInformation(){

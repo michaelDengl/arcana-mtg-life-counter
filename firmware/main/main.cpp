@@ -36,11 +36,11 @@ class Random final : public mtg::IRandom {
 extern "C" void app_main() {
  using Recorder=mtg::CrashRecorder;
  using Stage=Recorder::Stage;
- Recorder recorder(retained);
+ Recorder recorder(retained,mtg::saveCrashRecorderEnabled);
  const auto reset=esp_reset_reason();
- recorder.begin(mtg::faultReason(reset),reset==ESP_RST_SW);
  // Do not silently erase NVS or filesystem if an existing partition cannot mount.
  ESP_ERROR_CHECK(nvs_flash_init());
+ recorder.begin(mtg::faultReason(reset),reset==ESP_RST_SW,mtg::crashRecorderEnabled());
  mtg::loadCrashLog(recorder);
  esp_vfs_spiffs_conf_t fs{};fs.base_path="/arcana";fs.partition_label="storage";fs.max_files=6;
  // Format only a completely erased partition. Never auto-format existing data.
@@ -85,20 +85,22 @@ extern "C" void app_main() {
  for(;;) {
   power.boost();
   uint64_t now=esp_timer_get_time()/1000;lv_tick_inc(static_cast<uint32_t>(now-previous));previous=now;
-  const auto battery=board.battery();
-  if(now>=heapSampleAt){
-   freeHeap=heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT);
-   heapSampleAt=now+1000;
+  if(recorder.enabled()){
+   const auto battery=board.battery();
+   if(now>=heapSampleAt){
+    freeHeap=heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT);
+    heapSampleAt=now+1000;
+   }
+   recorder.sample(static_cast<uint32_t>(now),freeHeap,battery.externalPower?Recorder::externalPower:
+                   battery.available?battery.percent:Recorder::unknownBattery,board.dimmed());
+   recorder.mark(Stage::Ui);
   }
-  recorder.sample(static_cast<uint32_t>(now),freeHeap,battery.externalPower?Recorder::externalPower:
-                  battery.available?battery.percent:Recorder::unknownBattery,board.dimmed());
-  recorder.mark(Stage::Ui);
   board.prepareInput();board.pollBattery();updates.poll();
   if(!bootConfirmed&&mounted==ESP_OK&&now>=static_cast<uint64_t>(confirmBootAt)){mtg::FirmwareUpdate::confirmBoot();bootConfirmed=true;recorder.enableTest();}
   auto t=esp_timer_get_time();if(networkProbe.active())networkProbe.tick(now);else ui.update();auto u=esp_timer_get_time();
   recorder.mark(Stage::Render);
   uint32_t nextTimer=networkProbe.active()?20:lv_timer_handler();auto r=esp_timer_get_time();
-  recorder.timestamp(esp_timer_get_time()/1000);
+  if(recorder.enabled())recorder.timestamp(static_cast<uint32_t>(r/1000));
   recorder.mark(Stage::Idle);
   if(bootConfirmed&&recorder.testRequested()&&!game.state().active){
    recorder.mark(Stage::Test);

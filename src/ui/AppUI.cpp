@@ -115,7 +115,13 @@ void AppUI::handle(Action action,std::uint32_t arg) {
   case CloseDiagnostics:
    if(recorder_)recorder_->dismiss();
    navigate(reportAtStartup_?View::Startup:View::About);reportAtStartup_=false;break;
-  case AskTest:navigate(View::ConfirmTest);break;
+  case ToggleRecorder:
+   if(recorder_&&!reportAtStartup_){
+    notice_=recorder_->setEnabled(!recorder_->enabled())?"":"Setting could not be saved";
+    rebuild_=true;
+   }
+   break;
+  case AskTest:if(recorder_&&recorder_->enabled())navigate(View::ConfirmTest);break;
   case RestartTest:
    if(recorder_&&!game_.state().active&&updateStatus_.phase!=UpdatePhase::Installing&&updateStatus_.phase!=UpdatePhase::Ready)
     recorder_->requestTest();
