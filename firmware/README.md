@@ -52,7 +52,16 @@ To adjust display orientation:
 
 Use the **ARCANA hardware** submenu. The legacy Wi-Fi SSID/password options are no longer used: devices create and discover their own ARCANA networks. Generated `firmware/sdkconfig.jc3636k718` remains ignored because older configurations can contain Wi-Fi credentials. An optional ignored `firmware/sdkconfig.local` can hold defaults on a fresh configuration. Do not publish old credential files or firmware containing private credentials.
 
-## Enable the programming port
+## Install a factory-new knob on Windows
+
+1. Connect one Guition JC3636K718 with a USB data cable. In its factory Settings, turn USB HID off, exit Settings to save, and restart the knob.
+2. Double-click [install_new_arcana.bat](../tools/install_new_arcana.bat) and select the knob's COM port from the list.
+3. The installer reads and verifies a full 16 MB factory backup in `backups/`. Confirm the model and selected port, then type `INSTALL` to replace the factory software.
+4. Check the display, touch, and wheel after the knob restarts. Repeat with the next factory-new unit.
+
+The launcher reuses the USB build for the firmware version in this checkout. The first build or a new version can take several minutes. An ARCANA application detected in the backup blocks factory setup. On knobs already running OTA-enabled ARCANA, use [Wi-Fi Update](OTA.md#install-an-update) for routine upgrades.
+
+## Enable the programming port for manual USB service
 
 The factory firmware exposes USB HID by default. Swipe up from the bottom of the touchscreen to open the main menu, enter Settings and turn HID off. **Exit Settings to save**, then power-cycle the device and reconnect the USB data cable. The vendor getting-started guide also mentions holding BOOT to enter download mode if needed; do not confuse this with a rotary press.
 
@@ -81,7 +90,7 @@ With a successful build and the verified backup path from the previous command:
 
 The installer checks the backup belongs to the same device, clears the new ARCANA NVS/PHY and storage areas, writes the build's bootloader/partition/application images and verifies them. This replaces the factory application and its settings. The external microSD card is not formatted or used.
 
-Subsequent ARCANA updates use the same command **without `--initialize-storage`** to preserve the saved device name and identity. Do not use the first-install flag for routine updates.
+Use the startup **Update** menu over Wi-Fi for routine upgrades. For a manual USB migration of an older ARCANA build, use the flash command **without `--initialize-storage`** to preserve the saved device name and identity.
 
 To restore the factory software, enter USB download mode and write the verified full backup back to address zero using esptool. This restores the factory application/settings and replaces ARCANA's saved data:
 

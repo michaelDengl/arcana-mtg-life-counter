@@ -5,6 +5,7 @@ import pathlib
 import tempfile
 import struct
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("knob_device", pathlib.Path(__file__).parents[1] / "tools/knob_device.py")
 device = importlib.util.module_from_spec(spec)
@@ -53,6 +54,53 @@ class BackupTests(unittest.TestCase):
             path.write_bytes(b"short")
             with self.assertRaises(RuntimeError):
                 device.validate_backup(path, metadata["mac"])
+
+
+class FactoryInstallerTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.backup = pathlib.Path(self.directory.name) / "factory.bin"
+        self.backup.write_bytes(b"factory")
+
+    def test_confirmation_uses_the_backup_from_the_selected_port(self):
+        with (patch.object(device, "prepare_factory_build", return_value="0.17.6"),
+              patch.object(device, "choose_port", return_value="COM7"),
+              patch.object(device, "backup", return_value=self.backup) as backup,
+              patch.object(device, "install") as install,
+              patch("builtins.input", return_value="INSTALL")):
+            device.install_new()
+        backup.assert_called_once_with("COM7")
+        install.assert_called_once_with("COM7", self.backup, initialize_storage=True)
+
+    def test_cancelling_keeps_the_backup_and_skips_installation(self):
+        with (patch.object(device, "prepare_factory_build", return_value="0.17.6"),
+              patch.object(device, "choose_port", return_value="COM7"),
+              patch.object(device, "backup", return_value=self.backup),
+              patch.object(device, "install") as install,
+              patch("builtins.input", return_value="")):
+            device.install_new()
+        install.assert_not_called()
+        self.assertTrue(self.backup.exists())
+
+    def test_existing_arcana_in_the_second_slot_blocks_factory_install(self):
+        header = bytearray(112)
+        header[0] = 0xE9
+        struct.pack_into("<I", header, 32, 0xABCD5432)
+        header[48:54] = b"0.17.6"
+        header[80:86] = b"arcana"
+        with self.backup.open("r+b") as image:
+            image.seek(0x380000)
+            image.write(header)
+        with (patch.object(device, "prepare_factory_build", return_value="0.17.6"),
+              patch.object(device, "choose_port", return_value="COM7"),
+              patch.object(device, "backup", return_value=self.backup),
+              patch.object(device, "install") as install,
+              patch("builtins.input") as confirm):
+            with self.assertRaisesRegex(RuntimeError, "already on this knob"):
+                device.install_new()
+        confirm.assert_not_called()
+        install.assert_not_called()
 
 
 if __name__ == "__main__":

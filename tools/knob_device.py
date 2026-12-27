@@ -10,6 +10,7 @@ import struct
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+BUILD = ROOT / "build-esp32/jc3636k718"
 FLASH_SIZE = 16 * 1024 * 1024
 
 
@@ -56,6 +57,7 @@ def backup(port):
                 "sha256": digest(path), "verified": True, "created_utc": stamp}
     path.with_suffix(".json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     print(f"Verified factory backup: {path}")
+    return path
 
 
 def validate_backup(path, mac):
@@ -90,10 +92,7 @@ def firmware_layout(table):
     raise RuntimeError("Unexpected partition layout; profile storage must stay unchanged")
 
 
-def install(port, backup_path, initialize_storage):
-    mac = identify(port)
-    validate_backup(backup_path, mac)
-    build = ROOT / "build-esp32/jc3636k718"
+def flash_images(build):
     manifest = json.loads((build / "flasher_args.json").read_text(encoding="utf-8"))
     ota = firmware_layout((build / "partitions.bin").read_bytes())
     expected_offsets = {0x0, 0x8000, 0x10000}
@@ -107,7 +106,7 @@ def install(port, backup_path, initialize_storage):
     platformio_images = {0x0: "bootloader.bin", 0x8000: "partitions.bin", 0x10000: "firmware.bin"}
     if ota:
         platformio_images[0x6F0000] = "ota_data_initial.bin"
-    for offset, name in manifest["flash_files"].items():
+    for offset in manifest["flash_files"]:
         address = int(offset, 0)
         if address not in platformio_images:
             raise RuntimeError("Unexpected flash image offset.")
@@ -120,6 +119,13 @@ def install(port, backup_path, initialize_storage):
         images += [offset, path]
     if not images:
         raise RuntimeError("No firmware artifacts found.")
+    return images, ota, offsets
+
+
+def install(port, backup_path, initialize_storage):
+    mac = identify(port)
+    validate_backup(backup_path, mac)
+    images, ota, offsets = flash_images(BUILD)
     # Explicit first-install option only. Subsequent updates preserve the device profile and existing storage.
     if initialize_storage:
         esptool(port, "erase_region", "0x9000", "0x7000", reset=False)
@@ -134,9 +140,63 @@ def install(port, backup_path, initialize_storage):
     print("Firmware written and verified. Restart the knob and check screen, touch and rotation.")
 
 
+def arcana_app_version(path, offset=0):
+    with path.open("rb") as firmware:
+        firmware.seek(offset)
+        header = firmware.read(112)
+    if (header[:1] == b"\xe9" and header[32:36] == b"\x32\x54\xcd\xab"
+            and header[80:112].split(b"\0", 1)[0] == b"arcana"):
+        return header[48:80].split(b"\0", 1)[0].decode("ascii", errors="replace")
+    return None
+
+
+def prepare_factory_build():
+    info = (ROOT / "src/core/AppInfo.hpp").read_text(encoding="utf-8")
+    version = re.search(r'version="([0-9]+\.[0-9]+\.[0-9]+)"', info)[1]
+    firmware = BUILD / "firmware.bin"
+    required = ("firmware.bin", "bootloader.bin", "partitions.bin", "flasher_args.json")
+    if any(not (BUILD / name).is_file() for name in required) or arcana_app_version(firmware) != version:
+        print(f"Preparing the ARCANA {version} USB files. This build is reused for the next knobs.", flush=True)
+        subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                        str(ROOT / "tools/build_firmware.ps1")], cwd=ROOT, check=True)
+    _, ota, _ = flash_images(BUILD)
+    if not ota or arcana_app_version(firmware) != version:
+        raise RuntimeError(f"Expected an ARCANA {version} build with the two-slot OTA layout.")
+    return version
+
+
+def choose_port():
+    from serial.tools.list_ports import comports
+    ports = sorted(comports())
+    if not ports:
+        raise RuntimeError("No serial port found. Turn USB HID off in factory Settings, restart the knob, and reconnect a USB data cable.")
+    for index, port in enumerate(ports, start=1):
+        print(f"  {index}. {port.device} - {port.description}")
+    choice = input("Select the knob's port number: ").strip()
+    if not choice.isdecimal() or not 1 <= int(choice) <= len(ports):
+        raise RuntimeError("Select one of the listed port numbers.")
+    return ports[int(choice) - 1].device
+
+
+def install_new():
+    version = prepare_factory_build()
+    print(f"ARCANA {version} USB setup for a factory-new Guition JC3636K718.")
+    print("Connect one knob by USB. In the factory Settings, turn HID off and restart the knob.")
+    port = choose_port()
+    saved = backup(port)
+    if any(arcana_app_version(saved, offset) is not None for offset in (0x10000, 0x380000)):
+        raise RuntimeError("ARCANA is already on this knob. Use its Wi-Fi Update menu. Older ARCANA installations can use the profile-preserving USB procedure in firmware/README.md.")
+    print(f"Installing on {port} replaces its factory software and settings. Keep the verified backup in {saved.parent}.")
+    if input("Confirm this is the factory-new Guition knob. Type INSTALL to continue: ").strip() != "INSTALL":
+        print("Installation cancelled. The backup has been kept.")
+        return
+    install(port, saved, initialize_storage=True)
+    print("For future updates, use Update on the ARCANA startup screen.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["ports", "inspect", "backup", "flash"])
+    parser.add_argument("action", choices=["ports", "inspect", "backup", "flash", "install-new"])
     parser.add_argument("--port")
     parser.add_argument("--backup", type=pathlib.Path)
     parser.add_argument("--initialize-storage", action="store_true",
@@ -146,6 +206,11 @@ def main():
         from serial.tools.list_ports import comports
         for port in comports():
             print(port.device, port.description, port.hwid)
+        return
+    if args.action == "install-new":
+        if args.port or args.backup or args.initialize_storage:
+            parser.error("install-new selects a port, creates a backup, and asks for confirmation interactively")
+        install_new()
         return
     if not args.port:
         parser.error("--port is required")
@@ -160,4 +225,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        sys.exit(str(error))
+    except (EOFError, KeyboardInterrupt):
+        sys.exit("Installation stopped. Keep any backup created for this knob.")
