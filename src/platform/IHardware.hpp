@@ -20,6 +20,7 @@ public:
  virtual bool idle()const{return false;}
  virtual unsigned outputBrightness()const{return brightness();}
  virtual BatteryStatus battery() const { return {}; }
+ virtual unsigned recoveredLcdWaits() const { return 0; }
  virtual IProfiler* profiler()const {return nullptr;}
 };
 }

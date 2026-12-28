@@ -66,7 +66,7 @@ extern "C" void app_main() {
  profiler.diagnostics([](void* context,char command){auto& d=*static_cast<Diagnostics*>(context);
   if(command=='o'){d.updates.diagnose();return;}
   if(command=='z'){d.bluetooth.diagnose();return;}
-  if(command=='e'){d.power.diagnose();return;}
+  if(command=='e'){printf("LCD_WAIT recovered=%u\n",d.board.recoveredLcdWaits());d.power.diagnose();return;}
   if(command=='i'){d.board.diagnoseBatteryHardware();return;}
   if(command=='b'){printf("RENDER_BENCH BUSY Undo caption removed\n");return;}
   if(command>='A'&&command<='Z'){if(d.radio.radio()==mtg::PeerRadio::Wifi)d.network.command(command);else printf("NETWORK_PROBE select Wi-Fi first; z prints BLE status\n");}else d.board.diagnoseRing(command);},&diagnostics);

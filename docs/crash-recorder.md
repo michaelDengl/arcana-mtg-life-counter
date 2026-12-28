@@ -2,7 +2,9 @@
 
 The JC3636K718 displays **CRASH REPORT** after a recognized abnormal reset. Take a photo before pressing **Continue**. If the screen has dimmed, wake it with the wheel. The report stays open until dismissed. **About > Diagnostics** reopens the most recent saved report. The match still ends on restart.
 
-From v0.17.9, tap **Recorder ON/OFF** in **About > Diagnostics** to change whether new crashes are recorded. The recorder starts enabled by default, and the choice takes effect immediately and survives restart and wireless updates. Switching it off stops new checkpoints and hides **Test restart**. The last saved report remains available.
+Tap **Recorder ON/OFF** in **About > Diagnostics** to change whether new crashes are recorded. Starting in v0.17.10, the recorder starts off when a device has no saved preference. Your choice takes effect immediately and survives restart and wireless updates. Switching it off stops new checkpoints and hides **Test restart**. The last saved report remains available.
+
+**Recovered LCD waits** counts display transfers that completed after a premature RTOS timeout. The counter works with the recorder off and resets at reboot. Light sleep remains enabled during battery-powered idle time.
 
 ![Illustrative simulator report with a deliberately selected LCD timeout](previews/ui-crash-report.png)
 

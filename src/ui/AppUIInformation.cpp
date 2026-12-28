@@ -62,6 +62,7 @@ void AppUI::buildDiagnostics(){
   return;
  }
  const auto* report=recorder_->report();
+ const bool reportSaveFailed=report&&report->reason!=R::Reason::Test&&!recorder_->stored();
  if(!report){
   line("Diagnostics",74,violet,&lv_font_montserrat_20);
   line("No saved crash report",137,muted);
@@ -96,11 +97,12 @@ void AppUI::buildDiagnostics(){
    line("Up "+uptime(d.uptimeMs)+" / "+std::to_string(d.heapBytes/1024)+" KB free",188,muted);
    line(std::string("v")+d.version+(d.error?" / error "+std::to_string(d.error):""),207,muted);
   }
-  if(!test&&!recorder_->stored()&&notice_.empty())line("Save failed - take a photo",226,0xff8594);
+  if(reportSaveFailed&&notice_.empty())line("Save failed - take a photo",226,0xff8594);
  }
  if(reportAtStartup_)button(screen_,"Continue",103,282,154,40,CloseDiagnostics,0,0x176457);
  else{
   if(!notice_.empty())line(notice_,226,0xff8594);
+  else if(!reportSaveFailed)line("Recovered LCD waits: "+std::to_string(hardware_.recoveredLcdWaits()),226,muted);
   const bool enabled=recorder_->enabled();
   button(screen_,enabled?"Recorder ON":"Recorder OFF",96,247,168,34,ToggleRecorder,0,
          enabled?0x176457:0x283744);

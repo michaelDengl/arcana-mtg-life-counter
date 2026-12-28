@@ -34,12 +34,13 @@ public:
  static constexpr uint32_t unknownBattery=101, externalPower=102;
  static constexpr size_t versionBytes=std::string_view(appInfo::version).size()+1;
  static constexpr uint32_t schema=0x41524301; // ARC + storage format
+ static constexpr bool defaultEnabled=false;
  using SaveEnabled = bool (*)(bool);
  explicit CrashRecorder(Journal& memory,SaveEnabled saveEnabled=nullptr)
   :memory_(memory),saveEnabled_(saveEnabled) {}
 
  // An ordinary software reboot is a test only with an explicit one-shot marker.
- void begin(Reason reason,bool softwareReset=false,bool enabled=true) {
+ void begin(Reason reason,bool softwareReset=false,bool enabled=defaultEnabled) {
   enabled_=enabled;
   if(!enabled_){clearCheckpoints();return;}
   const auto* previous=latest();
@@ -147,6 +148,6 @@ private:
  SaveEnabled saveEnabled_;
  Snapshot live_{};
  Report current_{},saved_{};
- bool enabled_=true,fresh_=false,stored_=false,testEnabled_=false,testRequested_=false;
+ bool enabled_=defaultEnabled,fresh_=false,stored_=false,testEnabled_=false,testRequested_=false;
 };
 }

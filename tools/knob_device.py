@@ -235,14 +235,12 @@ def install_new():
     version, build = prepare_factory_firmware()
     print(f"ARCANA {version} USB setup for a factory-new Guition JC3636K718.")
     print("Connect one knob by USB. In the factory Settings, turn HID off and restart the knob.")
+    print("Select the factory-new knob only. ARCANA replaces its factory software and settings after a verified backup.")
     port = choose_port()
     saved = backup(port)
     if any(arcana_app_version(saved, offset) is not None for offset in (0x10000, 0x380000)):
         raise RuntimeError("ARCANA is already on this knob. Use its Wi-Fi Update menu. Older ARCANA installations can use the profile-preserving USB procedure in firmware/README.md.")
-    print(f"Installing on {port} replaces its factory software and settings. Keep the verified backup in {saved.parent}.")
-    if input("Confirm this is the factory-new Guition knob. Type INSTALL to continue: ").strip() != "INSTALL":
-        print("Installation cancelled. The backup has been kept.")
-        return
+    print(f"Installing on {port}. Keep the verified factory backup in {saved.parent}.")
     install(port, saved, initialize_storage=True, build=build)
     print("For future updates, use Update on the ARCANA startup screen.")
 

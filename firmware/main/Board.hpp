@@ -41,6 +41,7 @@ public:
  uint64_t takeTransferMicros(){auto time=transferMicros_;transferMicros_=0;return time;}
  uint32_t takeTransferPixels(){auto pixels=transferPixels_;transferPixels_=0;return pixels;}
  BatteryStatus battery() const override {return battery_;}
+ unsigned recoveredLcdWaits() const override {return recoveredLcdWaits_;}
  std::int64_t takeRotation() override;
  void rotationApplied(bool accepted)override;
  Touch touch() const override { return touch_; }
@@ -57,6 +58,7 @@ private:
  static void readTouch(lv_indev_t*,lv_indev_data_t*);
  static void sampleTouch(void*);
  static void flush(lv_display_t*,const lv_area_t*,uint8_t*);
+ bool waitForLcd();
  void applyBacklight();
  void beginRing(bool dma=true);
  void updateRing();
@@ -75,6 +77,7 @@ private:
  bool rawTouchDown_=false;
  Profiler* profiler_=nullptr;
  CrashRecorder& recorder_;
+ unsigned recoveredLcdWaits_=0;
  uint64_t transferMicros_=0;
  uint32_t transferPixels_=0;
  uint64_t rotationConsumedAt_=0,wheelFrameAt_=0;

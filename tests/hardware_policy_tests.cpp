@@ -3,11 +3,31 @@
 #include "platform/BatteryRing.hpp"
 #include "platform/EncoderBatch.hpp"
 #include "platform/RoundDisplay.hpp"
+#include "platform/LcdTransferWait.hpp"
+#include <initializer_list>
 #include <vector>
 #include <stdexcept>
 #include <iostream>
 void check(bool condition,const char* why){if(!condition)throw std::runtime_error(why);}
+struct WaitStep {unsigned ms;std::int64_t elapsedUs;bool completed;};
+void checkLcdWait(std::initializer_list<WaitStep> steps,bool expected,unsigned earlyTimeouts){
+ auto current=steps.begin();
+ std::int64_t time=5000;
+ const auto result=mtg::waitForLcdTransfer(time,[&]{return time;},[&](unsigned ms){
+  check(current!=steps.end()&&current->ms==ms,"Unexpected LCD wait budget");
+  time+=current->elapsedUs;
+  return (current++)->completed;
+ });
+ check(current==steps.end()&&result.completed==expected&&result.earlyTimeouts==earlyTimeouts,
+       "Unexpected LCD completion or retry count");
+}
 int main(){try{
+ checkLcdWait({{100,150,true}},true,0);
+ // Reproduce the observed sub-millisecond RTOS timeout, then a normal completion.
+ checkLcdWait({{100,750,false},{100,2100,true}},true,1);
+ checkLcdWait({{100,20000,false},{80,79500,false},{1,500,false},{0,0,false}},false,2);
+ checkLcdWait({{100,100000,false},{0,0,false}},false,0);
+ checkLcdWait({{100,100000,false},{0,0,true}},true,0);
  for(unsigned bytes:{2u,4u})for(const auto& area:std::array<std::array<int,4>,5>{{{0,0,360,360},{0,177,12,6},{170,4,20,9},{82,100,196,180},{170,347,20,13}}}){
   int x=area[0],y=area[1],w=area[2],h=area[3];std::size_t stride=w*bytes+6;
   std::vector<std::uint8_t> pixels(17+stride*h+17,0xab);

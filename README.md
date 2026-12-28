@@ -1,8 +1,8 @@
 # Arcana / MTG Life Counter
 
-**Version 0.17.9** adds a persistent crash recorder switch under **About → Diagnostics** and a prebuilt Windows USB installer for factory-new knobs.
+**Version 0.17.10** fixes the premature LCD timeout seen during battery-powered play with light sleep enabled. **About → Diagnostics** shows recovered LCD waits and offers an opt-in crash recorder.
 
-Install [v0.17.9](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.9) from the knob's **Update** button after checking for updates over Wi-Fi. For factory-new Guition knobs, use the [prebuilt Windows USB package](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/download/v0.17.9/arcana-jc3636k718-usb.zip). Configure each device's Wi-Fi from **About > Wi-Fi & Updates**.
+Install [v0.17.10](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.10) from the knob's **Update** button after checking for updates over Wi-Fi. For factory-new Guition knobs, use the [prebuilt Windows USB package](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/download/v0.17.10/arcana-jc3636k718-usb.zip). The installer starts flashing once the selected knob's factory backup is verified. Configure each device's Wi-Fi from **About > Wi-Fi & Updates**.
 
 A native Windows digital twin of a round 360 x 360 knob display, with the same LVGL interface running on the ESP32-S3 knob. The app supports Commander, Classic, Commander 2HG, Brawl and Limited, with in-memory matches and a touch/rotary interface.
 
@@ -272,7 +272,7 @@ The right panel provides encoder buttons, logical power, restart and new-game se
 
 ## Tests and scope
 
-`tools\run_tests.bat` runs thirteen suites for crash recovery, game rules, storage, idle behavior, firmware compatibility, BLE and LAN networking, the round-screen UI, and the simulator. UI tests exercise all six Single Commander layouts, outward-facing labels, independent score editing by touch and wheel, and the personal Multi Commander dial. Screenshots appear in `build/ui-*.bmp` and `build/simulator-*.bmp`. The separate `tests/firmware_tools_tests.py` checks the USB installer's backup and confirmation requirements with simulated devices.
+`tools\run_tests.bat` runs thirteen suites for crash recovery, game rules, storage, idle behavior, firmware compatibility, BLE and LAN networking, the round-screen UI, and the simulator. UI tests exercise all six Single Commander layouts, outward-facing labels, independent score editing by touch and wheel, and the personal Multi Commander dial. Screenshots appear in `build/ui-*.bmp` and `build/simulator-*.bmp`. The separate `tests/firmware_tools_tests.py` checks backup validation and automatic factory installation with simulated devices.
 
 Commander 2HG shares life and poison within each team and records incoming commander damage by recipient. The device and simulator share the same LVGL code. See the [firmware build and validation notes](firmware/README.md).
 

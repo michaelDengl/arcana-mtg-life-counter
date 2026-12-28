@@ -37,7 +37,8 @@ def package(destination, tag=None):
             f"ARCANA {version} for the Guition JC3636K718\n\n"
             "1. Extract the complete ZIP. Install Python 3.11 with the Windows Python launcher if needed.\n"
             "2. Connect one factory-new knob by USB. Turn HID off in factory Settings, exit Settings, and restart.\n"
-            "3. Double-click Install ARCANA.bat and follow the prompts. Keep the verified backup in backups/.\n"
+            "3. Double-click Install ARCANA.bat and select the factory-new knob's COM port. The installer backs up\n"
+            "   the knob and then replaces its factory software automatically. Keep the verified backup in backups/.\n"
             "The first run installs the USB flashing tool. The firmware is included and already built.\n"
             "Existing ARCANA knobs can use Update over Wi-Fi.\n"
         ))

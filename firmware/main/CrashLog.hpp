@@ -9,13 +9,13 @@
 
 namespace mtg {
 inline bool crashRecorderEnabled(){
- uint8_t enabled=1;
+ uint8_t enabled=CrashRecorder::defaultEnabled;
  nvs_handle_t handle;
  if(nvs_open("arcana_diag",NVS_READONLY,&handle)==ESP_OK){
-  if(nvs_get_u8(handle,"enabled",&enabled)!=ESP_OK)enabled=1;
+  if(nvs_get_u8(handle,"enabled",&enabled)!=ESP_OK)enabled=CrashRecorder::defaultEnabled;
   nvs_close(handle);
  }
- return enabled!=0;
+ return enabled==1;
 }
 
 inline bool saveCrashRecorderEnabled(bool enabled){

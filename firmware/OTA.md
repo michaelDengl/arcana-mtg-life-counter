@@ -46,6 +46,10 @@ Packaging checks the built image's project, embedded version and size, then crea
 
 The included GitHub Actions workflow builds a version tag or an explicitly selected existing tag, uploads reviewable artifacts and prepares a **draft** release. Review the build and release before publishing. Devices ignore drafts and prereleases, and compare the latest stable release numerically against the installed version. Never put Wi-Fi passwords or GitHub credentials in the firmware/repository.
 
+## Version 0.17.10
+
+LCD transfers use elapsed time to enforce the timeout even if an RTOS wait ends prematurely. The crash recorder defaults to off for devices with no saved preference. **About > Diagnostics** shows the current boot's recovered LCD wait count.
+
 ## Version 0.17.8
 
 Single Commander supports one to six outward-facing life totals on one knob. Tap a seat to select the score for the wheel, or swipe toward the center to add life and toward the rim to subtract it. The release uses the application-only `arcana-ota-v1` layout. New knobs can use the [Windows USB launcher](README.md#install-a-factory-new-knob-on-windows).

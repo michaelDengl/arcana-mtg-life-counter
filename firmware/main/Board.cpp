@@ -1,6 +1,7 @@
 #include "Board.hpp"
 #include "PanelInit.hpp"
 #include "platform/RoundDisplay.hpp"
+#include "platform/LcdTransferWait.hpp"
 #include "driver/gpio.h"
 #include "driver/i2c.h"
 #include "driver/ledc.h"
@@ -241,6 +242,13 @@ void Board::pollBattery() {
  }
  if(first)ESP_LOGI("BATTERY","Supply %d mV; %s; estimate %u%%",mv,battery_.externalPower?"external power":battery_.available?"battery":"unavailable",battery_.percent);
 }
+bool Board::waitForLcd() {
+ const auto result=waitForLcdTransfer(esp_timer_get_time(),esp_timer_get_time,[this](unsigned ms){
+  return xSemaphoreTake(txDone_,pdMS_TO_TICKS(ms))==pdTRUE;
+ });
+ if(result.completed&&result.earlyTimeouts)++recoveredLcdWaits_;
+ return result.completed;
+}
 void Board::flush(lv_display_t* display,const lv_area_t* area,uint8_t* pixels) {
  auto& b=*static_cast<Board*>(lv_display_get_user_data(display));
  auto started=esp_timer_get_time();
@@ -260,7 +268,7 @@ void Board::flush(lv_display_t* display,const lv_area_t* area,uint8_t* pixels) {
    ESP_ERROR_CHECK(error);
   }
   b.recorder_.mark(Stage::LcdWait,y,height);
-  if(xSemaphoreTake(b.txDone_,pdMS_TO_TICKS(100))!=pdTRUE){
+  if(!b.waitForLcd()){
    if(b.recorder_.enabled())b.recorder_.timestamp(esp_timer_get_time()/1000);
    b.recorder_.mark(Stage::LcdTimeout,y,height,ESP_ERR_TIMEOUT);
    ESP_ERROR_CHECK(ESP_ERR_TIMEOUT);
@@ -315,7 +323,7 @@ void Board::begin() {
  for(int y=0;y<width;y+=rows){
   const int height=std::min(rows,width-y);
   ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_,0,y,width,y+height,dmaBuffer_));
-  ESP_ERROR_CHECK(xSemaphoreTake(txDone_,pdMS_TO_TICKS(100))==pdTRUE?ESP_OK:ESP_ERR_TIMEOUT);
+  ESP_ERROR_CHECK(waitForLcd()?ESP_OK:ESP_ERR_TIMEOUT);
  }
  ESP_LOGI("DISPLAY","Cleared 360x360 LCD; outside face radius %d stays black",faceRadius);
  ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_,true));
