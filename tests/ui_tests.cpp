@@ -151,16 +151,25 @@ int main() {
  rotate(100);check(find(lv_screen_active(),"6-Players"),"setup clamps at six");
  rotate(-100);check(find(lv_screen_active(),"1-Player"),"Single Commander setup allows one player");
  click("Back");check(!game.state().active,"setup Back does not start a game");
- for(unsigned seats=1;seats<=6;++seats){
-  if(seats>1){game.endGame();tableUI.showStartup();tick(12);click("New Game");click("SINGLE ARCANA");}
+ click("Commander");rotate(-3);click("Confirm");tick(12);
+ check(!tableUI.sharedLifeDial()&&game.state().playerCount==1&&game.life(1)==40,"one Commander player gets the personal watch face");
+ check(!find(lv_screen_active(),"P1")&&!find(lv_screen_active(),"P2"),"solo Commander has no seat labels or opponent tabs");
+ screenshot("ui-commander-solo.bmp");
+ clickAt(232,190);check(game.life(1)==41,"solo positive tap");
+ clickAt(128,190);rotate(-2);check(game.life(1)==38,"solo negative tap and wheel");
+ clickAt(35,141);clickAt(325,141);
+ check(game.player().counters[static_cast<unsigned>(mtg::Counter::Treasure)]==1&&game.player().counters[0]==1&&game.life(1)==38,"solo shortcuts edit treasure and poison independently");
+ click(LV_SYMBOL_SETTINGS);click("Watch Face");click("Neon Circuit");tick(12);
+ check(tableUI.faceDesign()!=0&&tableUI.faceControlsFit()&&game.life(1)==38,"solo watch face can be changed without resetting life");
+ click(LV_SYMBOL_SETTINGS);click("Watch Face");click("Original");
+ for(unsigned seats=2;seats<=6;++seats){
+  game.endGame();tableUI.showStartup();tick(12);click("New Game");click("SINGLE ARCANA");
   click("Commander");rotate(static_cast<int>(seats)-4);click("Confirm");tick(12);
   check(tableUI.sharedLifeDial()&&game.state().playerCount==seats,"Single Commander opens a shared dial for the chosen number of seats");
   for(unsigned seat=1;seat<=seats;++seat){
    const double degrees=360.0*(seat-1)/seats,radians=(90+degrees)*3.141592653589793/180;
-   if(seats>1){
-    auto* caption=find(lv_screen_active(),"P"+std::to_string(seat));
-    check(caption&&lv_obj_get_style_transform_rotation(caption,0)==std::lround(degrees*10),"each seat caption faces outward");
-   }
+   auto* caption=find(lv_screen_active(),"P"+std::to_string(seat));
+   check(caption&&lv_obj_get_style_transform_rotation(caption,0)==std::lround(degrees*10),"each seat caption faces outward");
    auto x=[&](int r){return static_cast<int>(std::lround(180+r*std::cos(radians)));};
    auto y=[&](int r){return static_cast<int>(std::lround(180+r*std::sin(radians)));};
    swipe(x(134),y(134),y(94),x(94));
@@ -168,7 +177,7 @@ int main() {
    rotate(-1);
    for(unsigned other=1;other<=seats;++other)check(game.life(other)==(other<=seat?42:40),"wheel edits the selected seat while the other totals stay independent");
   }
-  if(seats==1||seats==4||seats==6)screenshot(("ui-commander-table-"+std::to_string(seats)+".bmp").c_str());
+  if(seats==2||seats==4||seats==6)screenshot(("ui-commander-table-"+std::to_string(seats)+".bmp").c_str());
  }
  swipe(180,266,305,180);check(game.life(1)==39&&game.life(2)==42,"an outward swipe subtracts from the starting seat");
  swipe(180,298,154,180);check(game.life(1)==51&&game.life(4)==42,"crossing the center preserves the seat selected at the start of the swipe");

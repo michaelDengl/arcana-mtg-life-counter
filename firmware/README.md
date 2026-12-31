@@ -1,5 +1,7 @@
 # ARCANA on Guition JC3636K718
 
+**[v0.17.11](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.11)** restores the personal watch face and side counters in one-player Single Commander. Select **Single ARCANA → Commander → 1-Player → Confirm**. Two to six players keep the shared dial. Multi ARCANA is unchanged.
+
 **[v0.17.10](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.10)** fixes premature LCD timeouts on battery power while keeping light sleep enabled. **About > Diagnostics** shows recovered LCD waits. The crash recorder defaults to off when a device has no saved choice. Existing knobs can update over Wi-Fi. The [Windows USB installer](#install-a-factory-new-knob-on-windows) uses prebuilt release images.
 
 **[v0.17.7](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.7)** adds a [crash recorder](../docs/crash-recorder.md). Use **About > Diagnostics** to review the last report or run a controlled restart test. The dual OTA slots and device profile layout are unchanged.
@@ -56,7 +58,7 @@ Use the **ARCANA hardware** submenu. The legacy Wi-Fi SSID/password options are 
 
 ## Install a factory-new knob on Windows
 
-1. Download and extract the [Windows USB package](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/download/v0.17.10/arcana-jc3636k718-usb.zip). Install Python 3.11 with the Windows Python launcher if needed. The first run installs esptool.
+1. Download and extract the [Windows USB package](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/download/v0.17.11/arcana-jc3636k718-usb.zip). Install Python 3.11 with the Windows Python launcher if needed. The first run installs esptool.
 2. Connect one Guition JC3636K718 with a USB data cable. In its factory Settings, turn USB HID off, exit Settings to save, and restart the knob.
 3. Run **Install ARCANA.bat** and select the factory-new knob's COM port. The installer reads and verifies a full 16 MB factory backup in `backups/` and then automatically replaces the factory software.
 4. Check the display, touch, and wheel after the knob restarts. Keep the extracted folder and run the same launcher for the next factory-new unit.

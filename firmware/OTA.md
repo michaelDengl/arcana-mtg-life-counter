@@ -46,6 +46,10 @@ Packaging checks the built image's project, embedded version and size, then crea
 
 The included GitHub Actions workflow builds a version tag or an explicitly selected existing tag, uploads reviewable artifacts and prepares a **draft** release. Review the build and release before publishing. Devices ignore drafts and prereleases, and compare the latest stable release numerically against the installed version. Never put Wi-Fi passwords or GitHub credentials in the firmware/repository.
 
+## Version 0.17.11
+
+Choose **Single ARCANA → Commander → 1-Player** for the personal watch face, side counters and full gear menu. The saved design applies automatically. The shared dial for two to six players, Multi ARCANA and the OTA partition layout are unchanged.
+
 ## Version 0.17.10
 
 LCD transfers use elapsed time to enforce the timeout even if an RTOS wait ends prematurely. The crash recorder defaults to off for devices with no saved preference. **About > Diagnostics** shows the current boot's recovered LCD wait count.

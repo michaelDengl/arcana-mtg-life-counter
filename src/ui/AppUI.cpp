@@ -79,7 +79,7 @@ void AppUI::startSelectedFormat() {
  }
  if(multiplayer_&&multiplayer_->attached())multiplayer_->leave();
  if(game_.startNewGame(draftPlayers_,draftFormat_)){
-  sharedCommander_=draftFormat_==GameFormat::Commander;
+  sharedCommander_=draftFormat_==GameFormat::Commander && draftPlayers_>1;
   subtractLife_=true;
   goHome();
  }

@@ -1,8 +1,8 @@
 # Arcana / MTG Life Counter
 
-**Version 0.17.10** fixes the premature LCD timeout seen during battery-powered play with light sleep enabled. **About → Diagnostics** shows recovered LCD waits and offers an opt-in crash recorder.
+**Version 0.17.11** restores the personal watch face in **Single ARCANA → Commander → 1-Player**. Turn the ring or tap either side to change life, use the side counters and choose a design from **Watch Face**. Two to six players still share the table dial. Multi ARCANA is unchanged.
 
-Install [v0.17.10](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.10) from the knob's **Update** button after checking for updates over Wi-Fi. For factory-new Guition knobs, use the [prebuilt Windows USB package](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/download/v0.17.10/arcana-jc3636k718-usb.zip). The installer starts flashing once the selected knob's factory backup is verified. Configure each device's Wi-Fi from **About > Wi-Fi & Updates**.
+Install [v0.17.11](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.11) from the knob's **Update** button after checking for updates over Wi-Fi. For factory-new Guition knobs, use the [prebuilt Windows USB package](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/download/v0.17.11/arcana-jc3636k718-usb.zip). The installer starts flashing once the selected knob's factory backup is verified. Configure each device's Wi-Fi from **About > Wi-Fi & Updates**.
 
 A native Windows digital twin of a round 360 x 360 knob display, with the same LVGL interface running on the ESP32-S3 knob. The app supports Commander, Classic, Commander 2HG, Brawl and Limited, with in-memory matches and a touch/rotary interface.
 
@@ -10,7 +10,7 @@ A native Windows digital twin of a round 360 x 360 knob display, with the same L
 
 Arcana is a multi-format Magic: The Gathering life counter for a round touch display and rotary encoder. The desktop simulator runs the shared C++17/LVGL interface so the design and game logic can be tested before connecting ESP32-S3 hardware.
 
-- Share one device for up to six life totals in Single Commander, or use a personal dial in Multi ARCANA.
+- Use the personal Commander dial solo or in Multi ARCANA. Share the table dial with two to six players.
 - Track incoming damage independently for each opponent commander, with optional linked life changes.
 - Pick Treasure, Poison, Energy, Experience, Storm, Rad or Shield for either side shortcut without losing counts.
 - Use radial menus for counters, commander damage, coin flips, starter rolls, brightness and game controls.
@@ -99,7 +99,7 @@ Startup offers **New Game**, **Update** and **About**. Matches run entirely in m
 
 1. Select **New Game**, then **SINGLE ARCANA** for the regular format selector, or **MULTI ARCANA** for name entry and Host/Join. Only format titles appear in the format selector.
 2. Classic, Brawl and Limited start with two players as soon as you select the format. Commander defaults to four players and supports 1–6 in Single and 2–6 in Multi. Commander 2HG defaults to two teams and supports 2–6 teams, with two players per team. Use the wheel or side sections to adjust the count, then tap **Confirm**.
-3. Single Commander shows each player's life in its own outward-facing seat. Tap a seat to select it for the wheel, or swipe inward to add life and outward to subtract it.
+3. Single Commander with one player opens your saved watch face with life and counters. With two to six players, each life total faces its seat. Tap a seat to select it for the wheel, or swipe inward to add life and outward to subtract it.
 4. Under **Gear > End Game**, confirm **End game** to finish the match and return to startup. Restarting or closing the app ends the current match.
 
 Life, counters, Undo/Redo history and live network membership are session-only. Restart Device starts a fresh session at startup. Your multiplayer device name, stable identity, watch face, display settings and selected connection remain saved independently.
@@ -173,14 +173,14 @@ The user completed a successful five-device multiplayer playtest on 2026-11-21, 
 
 | Format | Default seats | Starting life | Opponent display |
 | --- | --- | --- | --- |
-| Single Commander | 4 (1–6) | 40 each | Shared table dial for life totals |
+| Single Commander | 4 (1–6) | 40 each | Personal watch face for one, shared life totals for 2–6 |
 | Multi Commander | 4 (2–6) | 40 each | Personal dial with synchronized opponent life |
 | Classic | 2 | 20 each | Split dial |
 | 2HG | 2-6 teams, 4-12 players | 40 shared per team | Incoming commander damage |
 | Brawl | 2 | 25 each | Split dial |
 | Limited | 2 | 20 each | Split dial |
 
-In Classic, Brawl and Limited, tap either half of the split dial to select a score for the wheel. Hold a score for one second to choose its background colour. The center gear includes **Trackers**. The Single Commander table gear offers **New Game**, **Display** and **End Game**. **Watch Face** is available on the Multi Commander dial.
+In Classic, Brawl and Limited, tap either half of the split dial to select a score for the wheel. Hold a score for one second to choose its background colour. The center gear includes **Trackers**. The Single Commander table gear offers **New Game**, **Display** and **End Game**. **Watch Face** is available for one-player Single Commander and Multi Commander.
 
 2HG is the requested **Commander variant with 40 team life**, not the ordinary 30-life 2HG preset. P1/P2 share life and a poison count (loss warning at 15); other modes use poison 10. In the 2HG commander panel, **To P1 / To P2** selects the damage recipient. Damage to the two teammates is never added together for the 21-damage warning; linked life changes affect their shared total. Every opposing team's shared life is modeled independently. Each setup step adds/removes one whole team: **2 Teams / 4P** through **6 Teams / 12P**. Starter rolls select **T1-T6** as appropriate. Optional Energy/Experience/etc. remain local-player counters.
 
