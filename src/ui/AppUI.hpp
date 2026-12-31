@@ -8,7 +8,7 @@
 #include "platform/IFirmwareUpdate.hpp"
 #include "Widgets/ToolIcons.hpp"
 #include <deque>
-#include "FaceLayouts.hpp"
+#include "FaceArtwork.hpp"
 namespace mtg {
 class AppUI {
 public:
@@ -31,6 +31,8 @@ private:
  void decorateFaceConcept();void refreshFaceConcept();
  void buildFaceLayout();void refreshFaceLayout();bool redesignedLifeHoldValid()const;
  FaceLayout activeFaceLayout_;
+ FaceArtwork artwork_;
+ bool illustrated_=false;
  std::array<lv_obj_t*,2> layoutLifeTargets_{};
  std::vector<lv_obj_t*> layoutControls_;
  unsigned faceDesign_=0,facePage_=0;int conceptBatteryState_=-2;

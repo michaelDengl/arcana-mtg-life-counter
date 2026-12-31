@@ -46,6 +46,10 @@ Packaging checks the built image's project, embedded version and size, then crea
 
 The included GitHub Actions workflow builds a version tag or an explicitly selected existing tag, uploads reviewable artifacts and prepares a **draft** release. Review the build and release before publishing. Devices ignore drafts and prereleases, and compare the latest stable release numerically against the installed version. Never put Wi-Fi passwords or GitHub credentials in the firmware/repository.
 
+## Version 0.17.12
+
+Five new watch faces are available in one-player Single Commander and Multi Commander. The saved slots now map Azure Comet to Red Sun, Copper Petal to Oathkeeper, Sunset Meridian to Critical Hit, Verdant to Flight Deck and Magenta Ledger to Last Save. Other saved designs retain their IDs. No storage migration or partition change is required.
+
 ## Version 0.17.11
 
 Choose **Single ARCANA → Commander → 1-Player** for the personal watch face, side counters and full gear menu. The saved design applies automatically. The shared dial for two to six players, Multi ARCANA and the OTA partition layout are unchanged.

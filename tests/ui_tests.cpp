@@ -453,18 +453,34 @@ int main() {
   check(!find(lv_screen_active(),"Undo"),"every Commander face omits the Undo button");
   game.adjustLife(-game.player().life);tick(15);check(find(lv_screen_active(),"\xef\x95\x8c")&&find(lv_screen_active(),"LIFE 0 OR LESS"),"each face keeps the skull and lethal reason");
   game.startNewGame(4);multiUI.goHome();tick(18);screenshot(("ui-face-"+std::to_string(design)+".bmp").c_str());
+  game.startNewGame(1);multiUI.goHome();tick(16);
+  check(multiUI.faceControlsFit(),"solo face fits inside the panel");
+  screenshot(("ui-solo-"+std::to_string(design)+".bmp").c_str());
+  if(mtg::FaceArtwork::supports(design)){
+   checkFullRedrawMatches("initial illustrated dial",3);
+   const auto original=pixels;
+   for(int target:{41,39,100,999,9,0,-10,40}){
+    const auto before=pixels;
+    game.setActionTime(lv_tick_get());game.adjustLife(target-game.player().life);tick(20);
+    check(pixels!=before,"score changes update the rendered pixels");
+    checkFullRedrawMatches("illustrated life "+std::to_string(target),3);
+   }
+   check(original==pixels,"restoring life must restore the complete illustrated face pixel for pixel");
+   tick(270);const auto idleFrames=flushCount;tick(50);
+   check(flushCount==idleFrames,"illustrated watch faces do not redraw at idle");
+  }
   if(design==11){
    for(int target:{41,39,100,9,0,40}){game.setActionTime(lv_tick_get());game.adjustLife(target-game.player().life);tick(20);checkFullRedrawMatches("mana stained-glass life "+std::to_string(target),3);}
    tick(270);checkFullRedrawMatches("mana idle dial",3);auto idleFrames=flushCount;tick(50);check(flushCount==idleFrames,"mana artwork must not animate or redraw while idle");
   }
   if(mtg::redesignedFace(design))for(unsigned players:{2u,6u,12u}){game.startNewGame(players,players==12?mtg::GameFormat::TwoHeadedGiant:mtg::GameFormat::Commander);multiUI.goHome();tick(18);check(multiUI.faceControlsFit(),"controls and player tiles must remain complete at every table size");if(players==12){check(find(lv_screen_active(),"P12"),"largest tables keep every opponent accessible");click("P12");check(find(lv_screen_active(),"P12 / CMD"),"last large-table player remains clickable");click("Back");}}
  }
- multiUI.setFaceDesign(0);tick(15);
+ game.startNewGame(1);multiUI.setFaceDesign(0);tick(15);screenshot("ui-solo-0.bmp");
  // Use the real settings path rather than the studio-only shortcut.
  game.startNewGame(4);multiUI.goHome();tick(15);auto matchBeforeStyle=game.serialize();
- click(LV_SYMBOL_SETTINGS);click("Watch Face");check(find(lv_screen_active(),"Original")&&find(lv_screen_active(),"Neon Circuit"),"watch-face menu first page");screenshot("ui-watch-faces.bmp");
- click("Next");check(find(lv_screen_active(),"Citrus Relay")&&find(lv_screen_active(),"Prism"),"watch-face menu second page");
- click("Next");check(find(lv_screen_active(),"Ember Forge")&&find(lv_screen_active(),"Mana Confluence"),"watch-face menu third page");
+ click(LV_SYMBOL_SETTINGS);click("Watch Face");check(find(lv_screen_active(),"Original")&&find(lv_screen_active(),"Red Sun")&&find(lv_screen_active(),"Oathkeeper")&&find(lv_screen_active(),"Neon Circuit"),"watch-face menu first page");screenshot("ui-watch-faces.bmp");
+ click("Next");check(find(lv_screen_active(),"Citrus Relay")&&find(lv_screen_active(),"Critical Hit")&&find(lv_screen_active(),"Flight Deck")&&find(lv_screen_active(),"Prism"),"watch-face menu second page");
+ click("Next");check(find(lv_screen_active(),"Last Save")&&find(lv_screen_active(),"Ember Forge")&&find(lv_screen_active(),"Mana Confluence"),"watch-face menu third page");
  click("Mana Confluence");check(multiUI.faceDesign()==11&&game.serialize()==matchBeforeStyle,"mana face can be selected without changing the match");
  click(LV_SYMBOL_SETTINGS);click("Watch Face");click("Next");
  check(find(lv_screen_active(),"After Dark")&&find(lv_screen_active(),"Cinder & Hex"),"illustrated faces have their own fourth page");

@@ -34,33 +34,34 @@ inline FaceLayout faceLayout(unsigned id,unsigned opponents=3){
  FaceLayout p;
  p.name={106,84,148,16};p.playersY=44;
  switch(id){
-  case 1:
-   p.life={108,110,184,116};p.value={118,123,164,87};p.heart={268,86,32,32};p.battery={153,270,28,14};p.gear={110,265,36,36};p.status={100,228,184,24};p.name={96,88,156,16};
-   p.counters={counterRail(42,116,52,128),counterBar(190,254,116,40)};break;
-  case 2:
-   p.life={70,102,220,118};p.value={104,116,152,80};p.heart={52,112,34,34};p.battery={272,112,28,14};p.gear={100,288,38,38};p.status={92,213,176,24};p.name={96,86,168,16};
-   p.counters={counterBar(54,238,116,44),counterBar(190,238,116,44)};break;
+  case redSunFace:
+   p.life={80,103,200,119};p.value={93,110,174,90};p.heart={165,76,30,29};p.battery={166,317,28,14};p.gear={160,268,40,40};p.status={98,217,164,18};p.name={119,243,122,16};p.playersY=38;
+   p.counters={FaceCounterLayout{{32,183,30,33},{25,129,38,54},{32,96,30,33}},FaceCounterLayout{{298,183,30,33},{297,129,38,54},{298,96,30,33}}};break;
+  case oathkeeperFace:
+   p.life={78,125,204,104};p.value={95,131,170,86};p.heart={165,96,30,30};p.battery={166,232,28,14};p.gear={161,258,38,38};p.status={101,214,158,16};p.name={119,80,122,16};p.playersY=43;
+   p.counters={counterRail(24,113,40,134),counterRail(296,113,40,134)};break;
   case 3:
    p.life={40,114,280,102};p.value={74,126,212,74};p.heart={48,76,32,32};p.battery={166,94,28,14};p.gear={276,76,36,36};p.status={88,218,184,24};p.name={110,72,140,14};p.playersY=36;p.format=FaceNumberFormat::Padded;p.numberScale=1.25;
    p.counters={counterBar(54,248,116,42),counterBar(190,248,116,42)};break;
   case 4:
    p.life={116,124,128,158};p.value={120,166,120,68};p.heart={264,86,32,32};p.battery={166,104,28,14};p.gear={64,86,36,36};p.status={118,282,124,16};p.name={106,82,148,16};p.playersY=38;p.vertical=true;p.numberScale=1.15;
    p.counters={counterRail(36,146,62,120),counterRail(262,146,62,120)};break;
-  case 5:
-   p.life={62,116,168,112};p.value={76,130,140,82};p.heart={56,82,32,32};p.battery={184,102,28,14};p.gear={260,92,38,38};p.status={64,220,166,24};p.name={96,84,146,16};p.playersY=38;
-   p.counters={counterBar(54,246,116,44),counterRail(252,144,62,132)};break;
-  case 6:
-   p.life={68,104,142,164};p.value={78,140,122,80};p.heart={124,228,30,30};p.battery={212,282,28,14};p.gear={98,286,40,40};p.status={84,266,128,24};p.numberScale=1.3;
-   p.counters={counterTile(232,116,78,70),counterTile(232,206,78,70)};break;
+  case criticalHitFace:
+   p.life={77,93,206,141};p.value={78,85,204,156};p.heart={99,52,30,30};p.battery={233,48,28,14};p.gear={159,290,40,40};p.status={104,207,152,18};p.name={120,72,120,16};p.playersY=36;
+   if(opponents){p.heart={46,80,30,30};p.battery={283,86,28,14};}
+   p.counters={counterBar(55,241,114,40),counterBar(189,231,114,40)};break;
+  case flightDeckFace:
+   p.life={178,110,126,123};p.value={181,122,120,104};p.heart={77,93,30,30};p.battery={97,253,28,14};p.gear={161,285,38,38};p.status={116,237,154,16};p.name={119,90,122,16};p.playersY=46;
+   p.counters={counterBar(39,140,120,36),counterBar(39,187,120,36)};break;
   case 7:
    p.life={64,136,232,106};p.value={70,145,102,88};p.rightValue={188,145,102,88};p.heart={82,258,34,34};p.battery={166,278,28,14};p.gear={244,258,40,40};p.status={122,248,116,24};p.name={106,76,148,12};p.playersY=34;p.format=FaceNumberFormat::Split;p.numberScale=1.35;
    p.counters={counterBar(70,88,116,38),counterBar(190,88,116,38)};break;
   case 8:
    p.life={72,126,216,104};p.value={92,126,176,104};p.heart={46,90,32,32};p.battery={280,104,28,14};p.gear={160,300,40,40};p.status={102,231,156,22};p.name={106,76,148,14};p.playersY=34;p.numberScale=1.65;
    p.counters={counterBar(54,254,116,40),counterBar(190,254,116,40)};break;
-  case 9:
-   p.life={112,106,152,140};p.value={112,110,76,84};p.rightValue={188,154,76,84};p.heart={160,238,32,32};p.battery={274,252,28,14};p.gear={86,278,40,40};p.status={132,272,152,18};p.format=FaceNumberFormat::Split;p.numberScale=1.25;
-   p.counters={counterRail(38,110,58,116),counterRail(272,132,54,112)};break;
+  case lastSaveFace:
+   p.life={44,88,150,96};p.value={46,90,146,84};p.heart={107,290,28,28};p.battery={224,295,28,14};p.gear={161,292,38,38};p.status={101,203,158,18};p.name={199,108,118,16};p.playersY=38;
+   p.counters={counterBar(53,236,116,36),counterBar(191,236,116,36)};break;
   case 11:
    p.life={82,143,196,84};p.value={95,145,170,79};p.heart={78,94,32,32};p.battery={250,105,28,14};p.gear={163,88,34,34};p.status={111,229,138,14};p.name={108,125,144,12};p.playersY=36;p.numberScale=1.4;
    p.counters={counterBar(54,246,116,37),counterBar(190,246,116,37)};break;
@@ -83,11 +84,11 @@ inline FaceLayout faceLayout(unsigned id,unsigned opponents=3){
  if(opponents>5)switch(id){
   case 3:p.gear={284,212,36,36};p.heart={44,92,32,32};p.name={84,96,140,14};p.battery={232,94,28,14};break;
   case 4:p.name={122,151,116,12};break;
-  case 5:p.heart={52,90,32,32};p.name={96,94,146,14};p.battery={196,286,28,14};break;
-  case 6:p.name={82,88,128,14};break;
+  case redSunFace:p.heart.y=87;break;
+  case oathkeeperFace:p.name={119,245,122,14};break;
+  case criticalHitFace:p.name={118,285,124,14};break;
   case 7:p.name={112,137,136,12};break;
   case 8:p.name={106,122,148,12};break;
-  case 9:p.name={110,88,146,12};break;
   case 11:p.gear={163,90,34,34};break;
  }
  return p;

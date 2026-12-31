@@ -67,35 +67,20 @@ void AppUI::buildFaceLayout(){
  auto line=[&](int x1,int y1,int x2,int y2,unsigned color,int width=1){tabEdgePoints_.push_back({lv_point_precise_t{x1,y1},lv_point_precise_t{x2,y2}});auto* o=lv_line_create(art);lv_line_set_points(o,tabEdgePoints_.back().data(),2);lv_obj_set_style_line_color(o,lv_color_hex(color),0);lv_obj_set_style_line_width(o,width,0);lv_obj_set_style_line_rounded(o,true,0);lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);};
  auto arc=[&](int cx,int cy,int diameter,unsigned start,unsigned end,unsigned color,int width=1){auto* o=lv_arc_create(art);lv_obj_set_size(o,diameter,diameter);lv_obj_set_pos(o,cx-diameter/2,cy-diameter/2);lv_obj_remove_style(o,nullptr,LV_PART_KNOB);lv_obj_set_style_arc_opa(o,0,LV_PART_INDICATOR);lv_obj_set_style_arc_color(o,lv_color_hex(color),LV_PART_MAIN);lv_obj_set_style_arc_width(o,width,LV_PART_MAIN);lv_obj_set_style_arc_rounded(o,false,LV_PART_MAIN);lv_arc_set_bg_angles(o,start,end);lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);};
  unsigned faint=tint(p.background,p.accent,.22);
- if(id!=8&&id<11)arc(180,180,344,0,360,faint,id==3?2:1);
+ illustrated_=artwork_.attach(art,id);
+ if(!illustrated_&&id!=8&&id<11)arc(180,180,344,0,360,faint,id==3?2:1);
  switch(id){
-  case 1:
-   arc(186,174,320,120,235,p.accent,2);arc(186,174,306,125,230,faint);
-   for(int i=0;i<6;++i)rect({102-i*6,104+i*11,3,3},tint(p.background,p.secondary,.25+i*.1),2);
-   line(110,251,288,251,faint);break;
-  case 2:
-   arc(180,158,264,12,168,p.secondary,2);arc(180,158,254,194,346,faint);
-   line(90,230,270,230,faint);break;
   case 3:
    for(int x:{40,320})for(int y:{108,222}){int dx=x==40?18:-18,dy=y==108?12:-12;line(x,y,x+dx,y,p.accent,2);line(x,y,x,y+dy,p.accent,2);}
    for(int i=0;i<9;++i)rect({86+i*22,108,12,2},i%3?p.accent:p.secondary,0);break;
   case 4:
    line(108,128,108,276,p.secondary);line(252,128,252,276,p.secondary);
    for(int i=0;i<7;++i){line(103,140+i*20,108,140+i*20,faint);line(252,140+i*20,257,140+i*20,faint);}break;
-  case 5:
-   arc(144,171,232,100,258,p.accent,2);arc(144,171,246,115,245,faint);
-   line(239,135,239,278,p.secondary);break;
-  case 6:
-   arc(137,181,218,92,267,p.secondary,2);
-   for(int i=0;i<11;++i){double a=(105+i*13)*3.141592653589793/180;int x=137+114*std::cos(a),y=181+114*std::sin(a);auto* leaf=rect({x-4,y-2,8,4},i%3?p.accent:p.secondary,4);lv_obj_set_style_transform_pivot_x(leaf,4,0);lv_obj_set_style_transform_pivot_y(leaf,2,0);lv_obj_set_style_transform_rotation(leaf,(i*130+450)%3600,0);}break;
   case 7:
    for(unsigned side=0;side<2;++side){auto r=side?l.rightValue:l.value;r.x-=2;r.y-=5;r.w+=4;r.h+=8;auto* card=rect(r,tint(p.surface,side?p.secondary:p.accent,.12),12);lv_obj_set_style_border_color(card,lv_color_hex(side?p.secondary:p.accent),0);lv_obj_set_style_border_width(card,1,0);}
    line(72,132,288,132,faint);break;
   case 8:
    line(78,237,282,237,tint(p.background,p.ink,.27));line(142,345,218,345,faint);break;
-  case 9:
-   for(unsigned side=0;side<2;++side){auto r=side?l.rightValue:l.value;auto* card=rect(r,tint(p.surface,side?p.secondary:p.accent,.14),10);lv_obj_set_style_border_color(card,lv_color_hex(side?p.secondary:p.accent),0);lv_obj_set_style_border_width(card,1,0);}
-   line(104,106,104,246,p.accent);break;
   case 11: {
    // Five quiet mana bands and bronze inlay, drawn once rather than animated.
    arc(180,180,344,0,360,tint(p.background,p.accent,.30),1);
@@ -138,22 +123,48 @@ void AppUI::buildFaceLayout(){
    break;
   }
  }
+ if(illustrated_){
+  if(id==criticalHitFace){
+   auto* disk=rect({l.heart.cx()-21,l.heart.cy()-21,42,42},p.surface,LV_RADIUS_CIRCLE);
+   auto* cell=rect({l.battery.cx()-22,l.battery.cy()-12,44,24},p.surface,5);
+   for(auto* o:{disk,cell}){lv_obj_set_style_border_color(o,lv_color_hex(p.ink),0);lv_obj_set_style_border_width(o,2,0);}
+   if(!opponents){auto* burst=rect({146,38,68,32},p.accent,4);lv_obj_set_style_border_color(burst,lv_color_hex(p.surface),0);lv_obj_set_style_border_width(burst,3,0);label(art,"LIFE!",146,42,68,&lv_font_montserrat_20,p.surface);}
+  }else if(id==flightDeckFace){
+   if(!opponents)label(art,"ARCANA",131,57,98,&lv_font_montserrat_14,p.ink);
+   label(art,"LIFE",106,100,45,&lv_font_montserrat_14,p.ink);
+   label(art,"HP",257,85,38,&tab_font,p.accent);
+  }else if(id==lastSaveFace&&!opponents)label(art,"HP",92,61,45,&lv_font_montserrat_14,0xffc770);
+ }
  auto targets=l.lifeTargets();
  for(unsigned sign=0;sign<2;++sign){auto r=targets[sign];auto* half=box(screen_,r.x,r.y,r.w,r.h,tint(p.surface,sign?p.gain:p.loss,id==8?.015:id==3?.05:.09));
-  lv_obj_set_style_radius(half,id==3?5:id==4?20:14,0);if(id==7||id==8||id==9||id>=11)lv_obj_set_style_bg_opa(half,0,0);
+  lv_obj_set_style_radius(half,id==3?5:id==4?20:14,0);if(illustrated_||id==7||id==8||id>=11)lv_obj_set_style_bg_opa(half,0,0);
   bindings_.push_back({this,sign?Plus:Minus,sign});lv_obj_add_event_cb(half,lifeTouch,LV_EVENT_ALL,&bindings_.back());layoutLifeTargets_[sign]=half;layoutControls_.push_back(half);
  }
  auto action=[&](FaceRect r,const std::string& title,Action a,unsigned arg,unsigned accent,bool round=false){
   auto* b=button(screen_,"",r.x,r.y,r.w,r.h,a,arg,p.surface);lv_obj_set_style_pad_all(b,0,0);lv_obj_set_style_radius(b,round?LV_RADIUS_CIRCLE:id==3?6:10,0);lv_obj_set_style_border_width(b,1,0);lv_obj_set_style_border_color(b,lv_color_hex(tint(p.surface,accent,.65)),0);
   lv_obj_set_style_bg_color(b,lv_color_hex(tint(p.surface,accent,.13)),LV_STATE_PRESSED);lv_obj_set_style_bg_color(b,lv_color_hex(p.surface),LV_STATE_DISABLED);
+  if(illustrated_&&(a==SideStep||a==OpenPicker)){
+   lv_obj_set_style_bg_opa(b,LV_OPA_TRANSP,0);lv_obj_set_style_border_width(b,0,0);
+   lv_obj_set_style_bg_opa(b,LV_OPA_30,LV_STATE_PRESSED);lv_obj_set_style_translate_y(b,0,LV_STATE_PRESSED);
+  }
   auto* text=lv_obj_get_child(b,0);lv_label_set_text(text,title.c_str());const auto* font=title=="+"||title=="-"||title==LV_SYMBOL_SETTINGS?&lv_font_montserrat_20:&lv_font_montserrat_14;lv_obj_set_style_text_font(text,font,0);lv_obj_set_height(text,font->line_height);lv_obj_set_style_text_color(text,lv_color_hex(accent),0);lv_obj_set_width(text,r.w-6);lv_label_set_long_mode(text,LV_LABEL_LONG_DOT);lv_obj_set_style_text_align(text,LV_TEXT_ALIGN_CENTER,0);lv_obj_center(text);layoutControls_.push_back(b);return b;
  };
  for(unsigned side=0;side<2;++side){const auto& c=l.counters[side];
-  action(c.minus,"-",SideStep,side*2,p.loss);auto* icon=action(c.icon,"",OpenPicker,side,p.accent);lv_obj_clean(icon);
-  drawToolIcon(icon,counterIcon(static_cast<unsigned>(game_.state().shortcuts[side])),0,(c.icon.h-30)/2,counterColor(static_cast<unsigned>(game_.state().shortcuts[side])));
-  auto* symbol=lv_obj_get_child(icon,0);lv_obj_set_style_transform_pivot_x(symbol,15,0);lv_obj_set_style_transform_pivot_y(symbol,15,0);lv_obj_set_style_transform_scale_x(symbol,224,0);lv_obj_set_style_transform_scale_y(symbol,224,0);
-  auto* count=label(icon,"",30,0,c.icon.w-33,&lv_font_montserrat_14,p.ink);lv_obj_set_y(count,(c.icon.h-lv_font_montserrat_14.line_height)/2);if(side)poison_=count;else aux_=count;
-  action(c.plus,"+",SideStep,side*2+1,p.gain);
+  action(c.minus,illustrated_?"":"-",SideStep,side*2,p.loss);
+  auto* icon=action(c.icon,"",OpenPicker,side,p.accent);lv_obj_clean(icon);
+  const auto counter=static_cast<unsigned>(game_.state().shortcuts[side]);
+  const bool rail=illustrated_&&(id==redSunFace||id==oathkeeperFace);
+  const int x=rail?(c.icon.w-30)/2:illustrated_?-2:0;
+  const int y=rail?0:(c.icon.h-30)/2;
+  drawToolIcon(icon,counterIcon(counter),x,y,id==criticalHitFace?0x120f23:counterColor(counter));
+  auto* symbol=lv_obj_get_child(icon,0);
+  lv_obj_set_style_transform_pivot_x(symbol,15,0);lv_obj_set_style_transform_pivot_y(symbol,15,0);
+  lv_obj_set_style_transform_scale_x(symbol,illustrated_&&!rail?192:224,0);
+  lv_obj_set_style_transform_scale_y(symbol,illustrated_&&!rail?192:224,0);
+  auto* count=label(icon,"",30,0,c.icon.w-33,&lv_font_montserrat_14,p.ink);
+  lv_obj_set_y(count,(c.icon.h-lv_font_montserrat_14.line_height)/2);
+  if(side)poison_=count;else aux_=count;
+  action(c.plus,illustrated_?"":"+",SideStep,side*2+1,p.gain);
  }
  action(l.gear,LV_SYMBOL_SETTINGS,OpenGear,0,id==8?p.secondary:p.ink,true);
  value_=label(screen_,"",0,0,0,&life_digits,p.ink);
@@ -161,7 +172,10 @@ void AppUI::buildFaceLayout(){
  lifeMarker_=label(screen_,"",0,0,0,&heart_symbol,p.loss);
  battery_=box(screen_,l.battery.x,l.battery.y,28,14,p.surface);lv_obj_set_style_bg_opa(battery_,0,0);lv_obj_remove_flag(battery_,LV_OBJ_FLAG_CLICKABLE);
  status_=label(screen_,"",l.status.x,l.status.y,l.status.w,&tab_font,p.ink);lv_obj_set_height(status_,12);lv_label_set_long_mode(status_,LV_LABEL_LONG_DOT);lv_obj_set_y(status_,l.status.cy()-6);
- if(networkFace())label(screen_,profile_->name(),l.name.x,l.name.y,l.name.w,&tab_font,p.ink);
+ if(networkFace()){
+  auto* name=label(screen_,profile_->name(),l.name.x,l.name.y,l.name.w,&tab_font,p.ink);
+  if(illustrated_){lv_obj_set_style_bg_color(name,lv_color_hex(p.surface),0);lv_obj_set_style_bg_opa(name,LV_OPA_90,0);lv_obj_set_style_radius(name,5,0);}
+ }
  else if(id==11)label(screen_,"YOUR LIFE",l.name.x,l.name.y,l.name.w,&tab_font,p.muted);
  if(id==11){label(screen_,"-",86,177,20,&lv_font_montserrat_14,p.loss);label(screen_,"+",254,177,20,&lv_font_montserrat_14,p.gain);}
  if(id==afterDarkFace||id==cinderHexFace){
@@ -188,7 +202,8 @@ void AppUI::refreshFaceLayout(){
  const auto& p=faceDesigns[faceDesign_];const auto& l=activeFaceLayout_;
  auto number=std::to_string(game_.player().life);
  if(l.format==FaceNumberFormat::Padded){if(game_.player().life>=0)while(number.size()<3)number="0"+number;else if(number.size()<3)number.insert(1,"0");}
- if(l.format==FaceNumberFormat::Split){if(game_.player().life>=0&&number.size()<2)number="0"+number;auto split=(number.size()+1)/2;fitText(value_,number.substr(0,split),l.value,&life_digits,p.ink,l.numberScale);fitText(lifeRight_,number.substr(split),l.rightValue,&life_digits,p.ink,l.numberScale);}
+ if(illustrated_)artwork_.update(l.value,game_.player().life);
+ else if(l.format==FaceNumberFormat::Split){if(game_.player().life>=0&&number.size()<2)number="0"+number;auto split=(number.size()+1)/2;fitText(value_,number.substr(0,split),l.value,&life_digits,p.ink,l.numberScale);fitText(lifeRight_,number.substr(split),l.rightValue,&life_digits,p.ink,l.numberScale);}
  else if(faceDesign_>=11){
   // Use native bitmap sizes: clipped resampling can otherwise leave edge pixels.
   const lv_font_t* font=&tab_font;
@@ -200,8 +215,19 @@ void AppUI::refreshFaceLayout(){
  std::string reason;if(noLife)reason="LIFE 0 OR LESS";if(poison)reason=reason.empty()?"POISON LIMIT":"LIFE / POISON";if(commander)reason=reason.empty()?"21 CMD DAMAGE":noLife&&poison?"LIFE / POISON / CMD":noLife?"LIFE / CMD":"POISON / CMD";
  if(!lethal&&game_.player().monarch)reason="MONARCH";if(!lethal&&networkFace()&&!multiplayer_->error().empty())reason="NETWORK ISSUE";
  fitText(lifeMarker_,lethal?"\xef\x95\x8c":"\xef\x80\x84",l.heart,&heart_symbol,lethal?0xffffff:p.loss);
+ if(illustrated_&&reason!=lv_label_get_text(status_)){
+  lv_obj_set_style_bg_color(status_,lv_color_hex(p.surface),0);
+  lv_obj_set_style_bg_opa(status_,reason.empty()?LV_OPA_TRANSP:LV_OPA_COVER,0);
+  lv_obj_set_style_radius(status_,5,0);
+ }
  text(status_,reason);textColor(status_,lv_color_hex(lethal?0xffffff:p.accent));
- for(unsigned side=0;side<2;++side){auto* count=side?poison_:aux_;auto number=std::to_string(game_.player().counters[static_cast<unsigned>(game_.state().shortcuts[side])]);text(count,number);int width=l.counters[side].icon.w-33;const auto* font=lv_text_get_width(number.c_str(),static_cast<uint32_t>(number.size()),&lv_font_montserrat_14,0)>width?&tab_font:&lv_font_montserrat_14;textFont(count,font);lv_obj_set_height(count,font->line_height);lv_obj_set_y(count,(l.counters[side].icon.h-font->line_height)/2);}
+ for(unsigned side=0;side<2;++side){auto* count=side?poison_:aux_;auto number=std::to_string(game_.player().counters[static_cast<unsigned>(game_.state().shortcuts[side])]);if(illustrated_){
+   const auto& r=l.counters[side].icon;bool rail=faceDesign_==redSunFace||faceDesign_==oathkeeperFace;
+   FaceRect area=rail?FaceRect{1,r.h-24,r.w-2,24}:FaceRect{24,0,r.w-24,r.h};
+   fitText(count,number,area,number.size()==1?&lv_font_montserrat_20:&lv_font_montserrat_14,faceDesign_==criticalHitFace?0x120f23:p.ink);
+   continue;
+  }
+  text(count,number);int width=l.counters[side].icon.w-33;const auto* font=lv_text_get_width(number.c_str(),static_cast<uint32_t>(number.size()),&lv_font_montserrat_14,0)>width?&tab_font:&lv_font_montserrat_14;textFont(count,font);lv_obj_set_height(count,font->line_height);lv_obj_set_y(count,(l.counters[side].icon.h-font->line_height)/2);}
  if(conceptBatteryState_!=batteryState_){conceptBatteryState_=batteryState_;lv_obj_update_layout(battery_);for(unsigned i=0;i<lv_obj_get_child_count(battery_);++i){auto* item=lv_obj_get_child(battery_,i);if(lv_obj_check_type(item,&lv_label_class))textColor(item,lv_color_hex(p.ink));else if(lv_obj_get_width(item)==24){lv_obj_set_style_bg_color(item,lv_color_hex(p.surface),0);lv_obj_set_style_border_color(item,lv_color_hex(p.ink),0);}else if(lv_obj_get_x(item)==24)lv_obj_set_style_bg_color(item,lv_color_hex(p.ink),0);}}
 }
 void AppUI::buildIdleDial(){

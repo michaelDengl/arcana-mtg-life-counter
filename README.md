@@ -1,8 +1,8 @@
 # Arcana / MTG Life Counter
 
-**Version 0.17.11** restores the personal watch face in **Single ARCANA → Commander → 1-Player**. Turn the ring or tap either side to change life, use the side counters and choose a design from **Watch Face**. Two to six players still share the table dial. Multi ARCANA is unchanged.
+**Version 0.17.12** adds Red Sun, Oathkeeper, Critical Hit, Flight Deck and Last Save. In one-player Single Commander or Multi Commander, open **Gear > Watch Face** to try them. The 2–6 player shared dial stays the same.
 
-Install [v0.17.11](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.11) from the knob's **Update** button after checking for updates over Wi-Fi. For factory-new Guition knobs, use the [prebuilt Windows USB package](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/download/v0.17.11/arcana-jc3636k718-usb.zip). The installer starts flashing once the selected knob's factory backup is verified. Configure each device's Wi-Fi from **About > Wi-Fi & Updates**.
+Install [v0.17.12](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/tag/v0.17.12) from the knob's **Update** button after checking for updates over Wi-Fi. For factory-new Guition knobs, use the [prebuilt Windows USB package](https://github.com/michaelDengl/arcana-mtg-life-counter/releases/download/v0.17.12/arcana-jc3636k718-usb.zip). The installer starts flashing once the selected knob's factory backup is verified. Configure each device's Wi-Fi from **About > Wi-Fi & Updates**.
 
 A native Windows digital twin of a round 360 x 360 knob display, with the same LVGL interface running on the ESP32-S3 knob. The app supports Commander, Classic, Commander 2HG, Brawl and Limited, with in-memory matches and a touch/rotary interface.
 
@@ -43,11 +43,11 @@ BLE supports up to nine connected guests plus the host; additional game seats ca
 
 ## Watch faces and saved display settings
 
-Open **Gear > Watch Face** during a match. Browse the four radial pages using **Next** and **Previous**, then tap a design to apply it. A check mark identifies the current choice; **Back** returns to settings. Selection preserves life, counters, Undo history and multiplayer state, and remains selected after restart and new games.
+Open **Gear > Watch Face** in a one-player Single Commander or Multi Commander match. Browse the four radial pages using **Next** and **Previous**, then tap a design to apply it. A check mark identifies the current choice; **Back** returns to settings. Selection preserves life, counters, Undo history and multiplayer state, and remains selected after restart and new games.
 
-The fourteen designs are **Original**, **Azure Comet**, **Copper Petal**, **Neon Circuit**, **Citrus Relay**, **Sunset Meridian**, **Verdant**, **Prism**, **Obsidian**, **Magenta Ledger**, **Ember Forge**, **Mana Confluence**, **After Dark** and **Cinder & Hex**. Citrus Relay has top + / bottom - life regions. The other faces use left - / right +. All include opponent controls, both counter shortcuts, settings, battery and lethal warnings.
+The fourteen designs are **Original**, **Red Sun**, **Oathkeeper**, **Neon Circuit**, **Citrus Relay**, **Critical Hit**, **Flight Deck**, **Prism**, **Obsidian**, **Last Save**, **Ember Forge**, **Mana Confluence**, **After Dark** and **Cinder & Hex**. Citrus Relay has top + / bottom - life regions. The other faces use left - / right +. All include both counter shortcuts, settings, battery status and lethal warnings. Linked games also show opponents. Flight Deck’s gauge fills at 60 life. The numeric total continues beyond 60.
 
-![The first twelve ARCANA watch faces](docs/previews/watch-faces.png)
+![All fourteen ARCANA watch faces](docs/previews/watch-faces.png)
 
 | After Dark | Cinder & Hex |
 | --- | --- |
@@ -217,7 +217,7 @@ The physical RGB ring receives a uniform frame covering up to 64 LEDs, including
 
 In Original, the gear sits centrally between the two parts of the white life total, with the red heart above it, the battery below it and no LIFE caption. The life title is omitted; the center divider is green above the gear and red below, matching the corresponding colored inner ring segments. The six-section radial menu opens:
 
-- **Watch Face:** browse all eleven designs across three radial pages, with the selected face marked and saved for restart.
+- **Watch Face:** browse all fourteen designs across four radial pages, with the selected face marked and saved for restart.
 - **Brightness:** adjust and save the display level from 0-100%.
 - **New Game:** asks Yes/No, then opens Single/Multi and format selection. Selecting a fixed two-player format starts the new match. Commander and 2HG start after **Confirm**.
 - **Flip Coin:** shows a random Heads/Tails result, with Flip again and central Back.
